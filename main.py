@@ -34,8 +34,7 @@ def create():
         os.makedirs(folder, exist_ok=True)
 
         input_files = []
-        for key in request.files:
-            file = request.files[key]
+        for file in request.files.getlist("files"):
             if not file or not file.filename:
                 continue
             ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""

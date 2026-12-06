@@ -15,14 +15,8 @@
             
             <form action="/create" enctype="multipart/form-data" method="post" class="dropzone" id="myDropzone" >
                 <input type="hidden" name="uuid" value="{{myid}}">
-                <div class="fallback">
-                    <div id="fileInputs">
-                        <div class="file-input-group">
-                            <input name="file1" type="file" class="file-input" accept="image/*" />
-                            <button type="button" class="remove-file-btn" onclick="removeFileInput(this)" >×</button>
-                        </div>
-                    </div>
-                    <button type="button" class="add-file-btn" onclick="addFileInput()">+ Add File</button>
+                <div class="file-input-group">
+                    <input name="files" type="file" class="file-input" accept="image/*" multiple />
                 </div>
                 
                 <div class="text-input-container">
