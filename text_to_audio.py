@@ -1,7 +1,7 @@
 import os
 from elevenlabs import VoiceSettings
 from elevenlabs.client import ElevenLabs
-from static.config import ELEVENLABS_API_KEY
+from config import ELEVENLABS_API_KEY
 
 elevenlabs = ElevenLabs(
     api_key=ELEVENLABS_API_KEY,
