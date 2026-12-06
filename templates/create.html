@@ -16,8 +16,9 @@
             <form action="/create" enctype="multipart/form-data" method="post" class="dropzone" id="myDropzone" >
                 <input type="hidden" name="uuid" value="{{myid}}">
                 <div class="file-input-group">
-                    <input name="files" type="file" class="file-input" accept="image/*" multiple />
+                    <input id="fileInput" name="files" type="file" class="file-input" accept="image/*" multiple />
                 </div>
+                <div id="previewGrid" class="preview-grid"></div>
                 
                 <div class="text-input-container">
                     <textarea class="text-input" id="textInput" name="text" placeholder="Enter your text to be added as voice here..." rows="4"></textarea>
@@ -34,23 +35,72 @@
 
 {% block extra_js %}
 <script>
-    let fileCounter = 2; // Start from 2 since we already have file1
+    const fileInput = document.getElementById('fileInput');
+    const previewGrid = document.getElementById('previewGrid');
+    const form = document.getElementById('myDropzone');
+    const items = [];  // each entry: { file, url, badge, el }
 
-    function addFileInput() {
-        const fileInputs = document.getElementById('fileInputs');
-        const newFileInput = document.createElement('div');
-        newFileInput.className = 'file-input-group';
-        newFileInput.innerHTML = `
-            <input name="file${fileCounter}" type="file" class="file-input" accept="image/*" />
-            <button type="button" class="remove-file-btn" onclick="removeFileInput(this)">×</button>
-        `;
-        fileInputs.appendChild(newFileInput);
-        fileCounter++;
+    // Copy our list back into the real file input, so the form uploads the right files
+    function syncInput() {
+        const dt = new DataTransfer();
+        items.forEach(it => dt.items.add(it.file));
+        fileInput.files = dt.files;
     }
 
-    function removeFileInput(button) {
-        const fileInputGroup = button.parentElement;
-        fileInputGroup.remove();
+    function renumber() {
+        items.forEach((it, i) => { it.badge.textContent = i + 1; });
     }
+
+    function addItem(file) {
+        const url = URL.createObjectURL(file);
+
+        const el = document.createElement('div');
+        el.className = 'preview-item';
+
+        const img = document.createElement('img');
+        img.src = url;
+
+        const badge = document.createElement('span');
+        badge.className = 'preview-number';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'remove-file-btn preview-remove';
+        btn.textContent = '×';
+
+        el.append(img, badge, btn);
+        previewGrid.appendChild(el);
+
+        const item = { file, url, badge, el };
+        items.push(item);
+
+        btn.onclick = () => {
+            URL.revokeObjectURL(item.url);
+            item.el.remove();                       // remove only this thumbnail
+            items.splice(items.indexOf(item), 1);
+            syncInput();
+            renumber();
+        };
+    }
+
+    fileInput.addEventListener('change', () => {
+        for (const file of fileInput.files) {
+            const duplicate = items.some(it =>
+                it.file.name === file.name &&
+                it.file.size === file.size &&
+                it.file.lastModified === file.lastModified
+            );
+            if (!duplicate) addItem(file);
+        }
+        syncInput();
+        renumber();
+    });
+
+    form.addEventListener('submit', (e) => {
+        if (items.length === 0) {
+            e.preventDefault();
+            alert('Please select at least one image.');
+        }
+    });
 </script>
-{% endblock %} 
+{% endblock %}
