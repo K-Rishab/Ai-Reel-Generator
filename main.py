@@ -1,16 +1,15 @@
-from flask import Flask, render_template, request
+"""Web app: routes only. Run with: python main.py"""
 import uuid
-import os
 
-UPLOAD_FOLDER = 'user_uploads'
-ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg'}
+from flask import Flask, jsonify, render_template, request
+
+import config
+import storage
+from services import voices
 
 app = Flask(__name__)
-app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
-app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024  # 50 MB max upload
-
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-os.makedirs("static/reels", exist_ok=True)
+app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_BYTES
+storage.ensure_storage()
 
 
 @app.route("/")
@@ -20,47 +19,35 @@ def home():
 
 @app.route("/create", methods=["GET", "POST"])
 def create():
-    myid = str(uuid.uuid4())
     if request.method == "POST":
-        desc = request.form.get("text") or ""
+        text = (request.form.get("text") or "").strip()
+        if not text:
+            return jsonify(error="Please enter the text for the voice."), 422
+        job = storage.create_job(
+            str(uuid.uuid4()),  # the server makes the ID; the browser never chooses it
+            text=text,
+            uploads=request.files.getlist("files"),
+            voice=voices.normalize(request.form.get("voice")),
+        )
+        if job is None:
+            return jsonify(error="Please add at least one image (PNG or JPG)."), 422
+        return jsonify(job_id=job.id), 202
 
-        # Make sure the id from the form is a real UUID (blocks hacking attempts)
-        try:
-            rec_id = str(uuid.UUID(request.form.get("uuid")))
-        except (ValueError, TypeError, AttributeError):
-            return "Invalid request", 400
+    return render_template("create.html", voices=voices.choices(), default_voice=voices.DEFAULT_VOICE)
 
-        folder = os.path.join(UPLOAD_FOLDER, rec_id)
-        os.makedirs(folder, exist_ok=True)
 
-        input_files = []
-        for file in request.files.getlist("files"):
-            if not file or not file.filename:
-                continue
-            ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
-            if ext not in ALLOWED_EXTENSIONS:
-                continue
-            name = f"{len(input_files) + 1:03d}.{ext}"  # 001.jpg, 002.png ...
-            file.save(os.path.join(folder, name))
-            input_files.append(name)
-
-        if input_files:
-            with open(os.path.join(folder, "desc.txt"), "w", encoding="utf-8") as f:
-                f.write(desc)
-            with open(os.path.join(folder, "input.txt"), "w") as f:
-                for name in input_files:
-                    f.write(f"file '{name}'\nduration 1\n")
-            # READY file is written last, so the worker never reads half-saved folders
-            open(os.path.join(folder, "READY"), "w").close()
-
-    return render_template("create.html", myid=myid)
+@app.route("/status/<job_id>")
+def status(job_id):
+    clean_id = storage.parse_job_id(job_id)
+    data = storage.get_status(clean_id) if clean_id else None
+    if data is None:
+        return jsonify(state="unknown"), 404
+    return jsonify(data)
 
 
 @app.route("/gallery")
 def gallery():
-    reels = os.listdir("static/reels")
-    print(reels)
-    return render_template("gallery.html", reels=reels)
+    return render_template("gallery.html", reels=storage.list_reels())
 
 
 if __name__ == "__main__":

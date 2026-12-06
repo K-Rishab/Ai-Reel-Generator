@@ -1,85 +1,43 @@
-# Looks for new folders inside user_uploads and converts them to reels
-import os
+"""Worker: turns pending jobs into reels. Run with: python generate_process.py"""
 import time
-import subprocess
-from text_to_audio import text_to_speech_file
+
+import config
+import storage
+from services import tts, video
+
+VOICE_DONE_PERCENT = 40  # voice = 0-40%, video rendering = 40-99%, done = 100%
 
 
-def read_lines(path):
-    if not os.path.exists(path):
-        return []
-    with open(path, "r") as f:
-        return [line.strip() for line in f.readlines()]
+def process(job: storage.Job) -> None:
+    """The pipeline. A new feature = a new step here."""
+    storage.set_status(job, "processing", 5, "Generating the voice...")
+    tts.synthesize(job.text(), job.audio_path, job.voice())
 
+    storage.set_status(job, "processing", VOICE_DONE_PERCENT, "Creating the video...")
+    last_percent = VOICE_DONE_PERCENT
 
-def text_to_audio(folder):
-    print("TTA - ", folder)
-    with open(f"user_uploads/{folder}/desc.txt", encoding="utf-8") as f:
-        text = f.read()
-    print(text, folder)
-    text_to_speech_file(text, folder)
+    def on_render(fraction: float) -> None:
+        nonlocal last_percent
+        percent = VOICE_DONE_PERCENT + int(fraction * (99 - VOICE_DONE_PERCENT))
+        if percent != last_percent:  # write to disk only when the number changes
+            last_percent = percent
+            storage.set_status(job, "processing", percent, "Creating the video...")
 
-def make_timed_input(folder):
-    # 1. get audio length in seconds
-    result = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
-         "-of", "default=noprint_wrappers=1:nokey=1",
-         f"user_uploads/{folder}/audio.mp3"],
-        capture_output=True, text=True, check=True,
-    )
-    audio_seconds = float(result.stdout.strip())
-
-    # 2. read the image names from input.txt
-    images = []
-    with open(f"user_uploads/{folder}/input.txt") as f:
-        for line in f:
-            if line.startswith("file "):
-                images.append(line.strip()[len("file "):])  # keeps the 'quotes'
-
-    # 3. each image gets an equal share of the audio
-    per_image = round(audio_seconds / len(images), 3)
-
-    # 4. write a new file with the timings
-    with open(f"user_uploads/{folder}/input_timed.txt", "w") as f:
-        for img in images:
-            f.write(f"file {img}\nduration {per_image}\n")
-        f.write(f"file {images[-1]}\n")  # last image must be repeated or its duration is ignored
-
-def create_reel(folder):
-    command = [
-        "ffmpeg", "-y", "-f", "concat", "-safe", "0",
-        "-i", f"user_uploads/{folder}/input_timed.txt",
-        "-i", f"user_uploads/{folder}/audio.mp3",
-        "-vf", "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:black",
-        "-c:v", "libx264", "-c:a", "aac", "-shortest", "-r", "30", "-pix_fmt", "yuv420p",
-        f"static/reels/{folder}.mp4",
-    ]
-    subprocess.run(command, check=True)
-    print("CR - ", folder)
+    video.render_reel(job.images(), job.audio_path, job.output_path, on_progress=on_render)
 
 
 if __name__ == "__main__":
-    os.makedirs("user_uploads", exist_ok=True)
-    os.makedirs("static/reels", exist_ok=True)
-
+    storage.ensure_storage()
     while True:
         print("Processing queue...")
-        done_folders = read_lines("done.txt")
-        failed_folders = read_lines("failed.txt")
-
-        for folder in os.listdir("user_uploads"):
-            if folder in done_folders or folder in failed_folders:
-                continue
-            if not os.path.exists(f"user_uploads/{folder}/READY"):
-                continue  # web app is still saving files
+        for job in storage.pending_jobs():
             try:
-                text_to_audio(folder)
-                make_timed_input(folder) 
-                create_reel(folder)
-                with open("done.txt", "a") as f:
-                    f.write(folder + "\n")
+                process(job)
+                storage.set_status(job, "done", 100, "Your reel is ready!")
+                storage.mark_done(job)
+                print("DONE - ", job.id)
             except Exception as e:
-                print("FAILED - ", folder, e)
-                with open("failed.txt", "a") as f:
-                    f.write(folder + "\n")
-        time.sleep(4)
+                print("FAILED - ", job.id, e)
+                storage.mark_failed(job)
+                storage.set_status(job, "failed", 0, "Something went wrong while creating your reel. Please try again.")
+        time.sleep(config.POLL_SECONDS)

@@ -204,3 +204,31 @@
     height: 24px;
     font-size: 16px;
 }
+
+.voice-container {
+    margin: 1.5rem 0 0;
+}
+
+.voice-label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    color: #333;
+}
+
+.voice-select {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 2px solid var(--primary-color);
+    border-radius: 10px;
+    background-color: white;
+    font-size: 1rem;
+    color: #333;
+    font-family: inherit;
+}
+
+.voice-select:hover,
+.voice-select:focus {
+    outline: none;
+    border-color: var(--secondary-color);
+}
