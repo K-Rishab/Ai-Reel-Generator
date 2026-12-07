@@ -17,12 +17,12 @@ def audio_duration(audio_path: Path) -> float:
     return float(result.stdout.strip())
 
 
-def _write_timeline(images: list[Path], seconds_each: float, timeline_path: Path) -> None:
-    # Names are relative: ffmpeg resolves them next to the timeline file
+def _write_timeline_file(timeline: list[tuple[Path, float]], timeline_path: Path) -> None:
+    # Names are relative: ffmpeg looks for the images next to this file
     with open(timeline_path, "w") as f:
-        for img in images:
-            f.write(f"file '{img.name}'\nduration {seconds_each}\n")
-        f.write(f"file '{images[-1].name}'\n")  # last image repeated, or its duration is ignored
+        for image, seconds in timeline:
+            f.write(f"file '{image.name}'\nduration {seconds}\n")
+        f.write(f"file '{timeline[-1][0].name}'\n")  # last image repeated, or its duration is ignored
 
 
 def _clock_to_seconds(text: str) -> float | None:
@@ -35,16 +35,16 @@ def _clock_to_seconds(text: str) -> float | None:
 
 
 def render_reel(
-    images: list[Path],
+    timeline: list[tuple[Path, float]],
     audio_path: Path,
     output_path: Path,
     on_progress: Callable[[float], None] | None = None,
 ) -> None:
-    """Show the images in order, each for an equal share of the audio length.
-    on_progress(fraction) is called with a number from 0.0 to 1.0 while ffmpeg works."""
-    total = audio_duration(audio_path)
-    timeline_path = images[0].parent / "timeline.txt"
-    _write_timeline(images, round(total / len(images), 3), timeline_path)
+    """timeline = [(image_path, seconds_to_show), ...]. All images must be in the same folder.
+    on_progress(fraction) is called with 0.0 to 1.0 while ffmpeg works."""
+    total = sum(seconds for _, seconds in timeline)
+    timeline_path = timeline[0][0].parent / "timeline.txt"
+    _write_timeline_file(timeline, timeline_path)
 
     command = [
         "ffmpeg", "-y", "-loglevel", "error", "-nostats", "-progress", "pipe:1",
