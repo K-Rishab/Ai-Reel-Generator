@@ -2,8 +2,8 @@
 from flask import Flask, jsonify, render_template, request
 
 import config
-from core import jobs, progress, submission
-from services import voices
+from core import jobs, progress, scriptwriting, submission
+from services import script, voices
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_BYTES
@@ -28,7 +28,34 @@ def create():
             return jsonify(error=str(error)), 422
         return jsonify(job_id=job.id), 202
 
-    return render_template("create.html", voices=voices.choices(), default_voice=voices.DEFAULT_VOICE)
+    return render_template(
+        "create.html",
+        voices=voices.choices(),
+        default_voice=voices.DEFAULT_VOICE,
+        tones=script.choices(),
+        default_tone=script.DEFAULT_TONE,
+        script_max_images=config.SCRIPT_MAX_IMAGES,
+    )
+
+
+# HTTP status for each kind of script error (see services/script.py)
+_SCRIPT_ERROR_STATUS = {"busy": 429, "not_configured": 503, "blocked": 422, "failed": 502}
+
+
+@app.route("/script", methods=["POST"])
+def write_script():
+    """The AI script writer. It never creates a job, so /create works as before."""
+    try:
+        text = scriptwriting.request_script(
+            uploads=request.files.getlist("files"),
+            tone=request.form.get("tone"),
+            topic=request.form.get("topic"),
+        )
+    except submission.InvalidSubmission as error:
+        return jsonify(error=str(error)), 422
+    except script.ScriptError as error:
+        return jsonify(error=str(error)), _SCRIPT_ERROR_STATUS.get(error.kind, 502)
+    return jsonify(script=text)
 
 
 @app.route("/status/<job_id>")

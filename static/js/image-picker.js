@@ -1,6 +1,6 @@
 /* Image picker with thumbnails. Knows nothing about uploads or progress.
    Usage: const picker = createImagePicker(fileInputEl, gridEl);
-          picker.count()  picker.clear() */
+          picker.count()  picker.files()  picker.clear() */
 function createImagePicker(fileInput, previewGrid) {
     const items = [];  // each entry: { file, url, badge, el }
 
@@ -66,6 +66,7 @@ function createImagePicker(fileInput, previewGrid) {
 
     return {
         count: () => items.length,
+        files: () => items.map(it => it.file),
         clear: () => { items.slice().forEach(removeItem); syncInput(); },
     };
 }

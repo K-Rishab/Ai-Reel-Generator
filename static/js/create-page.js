@@ -1,5 +1,5 @@
 /* Wires the Create page together: picker + form + progress + popup.
-   Needs, loaded before it: bootstrap, image-picker.js, job-progress.js */
+   Needs, loaded before it: bootstrap, image-picker.js, job-progress.js, script-writer.js */
 (function () {
     const $ = (id) => document.getElementById(id);
     const form = $('myDropzone');
@@ -32,6 +32,16 @@
             },
             onFailed(message) { enableSubmit(); progress.hide(); showError(message); },
             onMissing() { enableSubmit(); showError('Could not find your reel. Please try again.'); },
+        }
+    );
+
+    createScriptWriter(
+        { button: $('writeScriptBtn'), tone: $('toneSelect'), topic: $('topicInput'), output: textInput },
+        {
+            getFiles: picker.files,
+            maxImages: parseInt($('writeScriptBtn').dataset.maxImages, 10),
+            onStart: () => errorBox.classList.add('d-none'),
+            onError: showError,
         }
     );
 

@@ -17,3 +17,10 @@ POLL_SECONDS = 4
 
 # .get() so the web app can start without the key; only the voice step needs it
 ELEVENLABS_API_KEY = os.environ.get("ELEVENLABS_API_KEY")
+
+# --- AI script writer (Gemini) ---
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")  # change in .env if Google renames it
+SCRIPT_MAX_IMAGES = 10            # the AI looks at up to this many images
+SCRIPT_MAX_IMAGE_BYTES = 2_000_000  # per image; the browser shrinks images before sending
+SCRIPT_MAX_TOPIC_CHARS = 200
