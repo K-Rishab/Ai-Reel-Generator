@@ -29,19 +29,26 @@
                     </select>
                 </div>
 
-                <div class="script-writer">
-                    <p class="script-writer-title">Need help with the text? Let AI write it from your images.</p>
-                    <div class="script-writer-row">
-                        <select id="toneSelect" class="script-tone" aria-label="Tone of the script">
-                            {% for key, label in tones %}
-                            <option value="{{ key }}" {% if key == default_tone %}selected{% endif %}>{{ label }}</option>
-                            {% endfor %}
-                        </select>
-                        <input id="topicInput" type="text" class="script-topic" maxlength="200"
-                               placeholder="Topic (optional)" aria-label="Topic or idea">
+                <div class="form-check form-switch ai-toggle">
+                    <input class="form-check-input" type="checkbox" role="switch" id="aiToggle">
+                    <label class="form-check-label" for="aiToggle">Create AI-powered reel</label>
+                </div>
+
+                <div id="aiPanel" class="d-none">
+                    <div class="script-writer">
+                        <p class="script-writer-title">Need help with the text? Let AI write it from your images.</p>
+                        <div class="script-writer-row">
+                            <select id="toneSelect" class="script-tone" aria-label="Tone of the script">
+                                {% for key, label in tones %}
+                                <option value="{{ key }}" {% if key == default_tone %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                            <input id="topicInput" type="text" class="script-topic" maxlength="200"
+                                   placeholder="Topic (optional)" aria-label="Topic or idea">
+                        </div>
+                        <button type="button" id="writeScriptBtn" class="script-btn" data-max-images="{{ script_max_images }}">&#10024; Write script with AI</button>
+                        <small class="script-hint">The AI looks at up to {{ script_max_images }} of your images, in order. You can edit the text before you create the reel. Your images are sent to Google's Gemini AI to write the script.</small>
                     </div>
-                    <button type="button" id="writeScriptBtn" class="script-btn" data-max-images="{{ script_max_images }}">&#10024; Write script with AI</button>
-                    <small class="script-hint">The AI looks at up to {{ script_max_images }} of your images, in order. You can edit the text before you create the reel. Your images are sent to Google's Gemini AI to write the script.</small>
                 </div>
 
                 <div class="text-input-container">
@@ -87,5 +94,6 @@
 <script src="{{ url_for('static', filename='js/image-picker.js') }}"></script>
 <script src="{{ url_for('static', filename='js/job-progress.js') }}"></script>
 <script src="{{ url_for('static', filename='js/script-writer.js') }}"></script>
+<script src="{{ url_for('static', filename='js/reveal-toggle.js') }}"></script>
 <script src="{{ url_for('static', filename='js/create-page.js') }}"></script>
 {% endblock %}

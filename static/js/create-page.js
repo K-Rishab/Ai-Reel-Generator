@@ -1,5 +1,5 @@
 /* Wires the Create page together: picker + form + progress + popup.
-   Needs, loaded before it: bootstrap, image-picker.js, job-progress.js, script-writer.js */
+   Needs, loaded before it: bootstrap, image-picker.js, job-progress.js, script-writer.js, reveal-toggle.js */
 (function () {
     const $ = (id) => document.getElementById(id);
     const form = $('myDropzone');
@@ -34,6 +34,8 @@
             onMissing() { enableSubmit(); showError('Could not find your reel. Please try again.'); },
         }
     );
+
+    createRevealToggle($('aiToggle'), $('aiPanel'));  // AI features stay hidden until the switch is on
 
     createScriptWriter(
         { button: $('writeScriptBtn'), tone: $('toneSelect'), topic: $('topicInput'), output: textInput },
