@@ -6,7 +6,7 @@ from typing import Callable
 
 from core import progress
 from core.jobs import Job
-from services import tts, video
+from services import speech, video
 
 Report = Callable[[float], None]  # a step calls report(0.0 .. 1.0) to say how far it is
 
@@ -25,7 +25,7 @@ def plan_timeline(images: list[Path], total_seconds: float) -> list[tuple[Path, 
 
 
 def _make_voice(job: Job, report: Report) -> None:
-    tts.synthesize(job.text(), job.audio_path, job.voice())
+    speech.synthesize(job.text(), job.audio_path, job.voice())
 
 
 def _render_video(job: Job, report: Report) -> None:
@@ -39,13 +39,14 @@ STEPS = [
 ]
 
 
-def run(job: Job) -> None:
-    """Run every step. Raises if a step fails. Progress goes up to 99%; the caller sets 100%."""
-    total_weight = sum(step.weight for step in STEPS)
+def run_steps(job: Job, steps: list[Step]) -> None:
+    """Run the steps one by one. Raises if a step fails. Progress goes up to 99%; the caller sets 100%.
+    Shared by every kind of reel (basic and AI)."""
+    total_weight = sum(step.weight for step in steps)
     weight_before = 0
     last_written = None
 
-    for step in STEPS:
+    for step in steps:
         def report(fraction: float, step=step, before=weight_before) -> None:
             nonlocal last_written
             percent = min(99, int(100 * (before + step.weight * fraction) / total_weight))
@@ -56,3 +57,8 @@ def run(job: Job) -> None:
         report(0.0)
         step.run(job, report)
         weight_before += step.weight
+
+
+def run(job: Job) -> None:
+    """The basic reel."""
+    run_steps(job, STEPS)

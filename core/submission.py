@@ -12,8 +12,9 @@ class InvalidSubmission(ValueError):
     """The user's input is not usable. str(error) is a message that is safe to show them."""
 
 
-def submit(text, uploads, voice) -> Job:
-    """Validate and save a new job. `uploads` = anything with .filename and .save(path)."""
+def submit(text, uploads, voice, options: dict | None = None) -> Job:
+    """Validate and save a new job. `uploads` = anything with .filename and .save(path).
+    `options` (optional) is saved with the job; the worker picks its pipeline from it."""
     text = (text or "").strip()
     if not text:
         raise InvalidSubmission("Please enter the text for the voice.")
@@ -37,6 +38,8 @@ def submit(text, uploads, voice) -> Job:
 
     job.text_path.write_text(text, encoding="utf-8")
     job.voice_path.write_text(voices.normalize(voice), encoding="utf-8")
+    if options:
+        job.save_options(options)
     progress.set_status(job, progress.QUEUED, 0, "Waiting in the queue...")
     job.ready_path.touch()  # written last: the worker never sees a half-saved job
     return job

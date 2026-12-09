@@ -1,0 +1,53 @@
+.effects-box {
+    margin: 1rem 0 0.75rem;
+    padding: 1rem 1.25rem;
+    border: 2px solid var(--primary-color, #6c63ff);
+    border-radius: 12px;
+}
+
+.effects-title {
+    margin: 0 0 0.75rem;
+    font-weight: 600;
+    color: #333;
+}
+
+.effects-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    margin-bottom: 0.75rem;
+}
+
+.effects-field {
+    flex: 1 1 200px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-weight: 600;
+    color: #333;
+}
+
+.effects-select {
+    width: 100%;
+    min-width: 0;
+    padding: 0.6rem 0.9rem;
+    border: 2px solid var(--primary-color, #6c63ff);
+    border-radius: 10px;
+    background: #fff;
+    font: inherit;
+    font-weight: 400;
+    color: #333;
+}
+
+.effects-captions {
+    font-weight: 600;
+    color: #333;
+}
+
+.effects-hint {
+    display: block;
+    margin-top: 0.15rem;
+    font-weight: 400;
+    color: #666;
+}

@@ -46,7 +46,7 @@ def _system_instruction(tone: str, words: int) -> str:
         "Rules: Output only the narration, as plain text. "
         "No title, no labels, no emojis, no hashtags, no stage directions, no markdown. "
         "Use simple spoken English that is easy to read aloud. "
-        "Talk about the images in the order given, and connect them into one story. "
+        "Talk about the images in the order given: one or two short sentences for each image, and connect them into one story. "
         "Do not name real people from their faces. "
         f"Write about {words} words."
     )

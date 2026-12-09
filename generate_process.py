@@ -2,7 +2,7 @@
 import time
 
 import config
-from core import jobqueue, jobs, pipeline, progress
+from core import jobqueue, jobs, pipelines, progress
 
 if __name__ == "__main__":
     jobs.ensure_storage()
@@ -10,7 +10,7 @@ if __name__ == "__main__":
         print("Processing queue...")
         for job in jobqueue.pending_jobs():
             try:
-                pipeline.run(job)
+                pipelines.run(job)
                 progress.set_status(job, progress.DONE, 100, "Your reel is ready!")
                 jobqueue.mark_done(job)
                 print("DONE - ", job.id)

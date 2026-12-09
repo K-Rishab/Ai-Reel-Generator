@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Create AI Reel - AI Reel Generator{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/create.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/page-switch.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/script-writer.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ai-create.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="upload-section">
+    <div class="container">
+        <div class="upload-container">
+            <h1 class="upload-title">Create Your AI Reel</h1>
+            <p class="upload-instructions">Animated images, smooth transitions, captions and an AI script writer.</p>
+            <p class="page-switch">Just want a simple reel? <a href="/create">Use the basic page &rarr;</a></p>
+
+            <form id="myDropzone" class="dropzone" method="post" enctype="multipart/form-data">
+                {% include "partials/image_picker.html" %}
+
+                <div class="script-writer">
+                    <p class="script-writer-title">Need help with the text? Let AI write it from your images.</p>
+                    <div class="script-writer-row">
+                        <select id="toneSelect" class="script-tone" aria-label="Tone of the script">
+                            {% for key, label in tones %}
+                            <option value="{{ key }}" {% if key == default_tone %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <input id="topicInput" type="text" class="script-topic" maxlength="200"
+                               placeholder="Topic (optional)" aria-label="Topic or idea">
+                    </div>
+                    <button type="button" id="writeScriptBtn" class="script-btn" data-max-images="{{ script_max_images }}">&#10024; Write script with AI</button>
+                    <small class="script-hint">The AI looks at up to {{ script_max_images }} of your images, in order. You can edit the text before you create the reel. Your images are sent to Google's Gemini AI to write the script. On Google's free tier, Google may use them to improve its products.</small>
+                </div>
+
+                <div class="text-input-container">
+                    <textarea class="text-input" id="textInput" name="text" placeholder="Enter your text to be added as voice here..." rows="4"></textarea>
+                </div>
+
+                {% include "partials/voice_select.html" %}
+
+                <div class="effects-box">
+                    <p class="effects-title">Reel style</p>
+                    <div class="effects-row">
+                        <label class="effects-field" for="transitionSelect">
+                            <span>Transition</span>
+                            <select id="transitionSelect" name="transition" class="effects-select">
+                                {% for key, label in transitions %}
+                                <option value="{{ key }}" {% if key == default_transition %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        <label class="effects-field" for="motionSelect">
+                            <span>Animation</span>
+                            <select id="motionSelect" name="motion" class="effects-select">
+                                {% for key, label in motions %}
+                                <option value="{{ key }}" {% if key == default_motion %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                    </div>
+                    <div class="form-check form-switch effects-captions">
+                        <input class="form-check-input" type="checkbox" role="switch" id="captionsToggle" name="captions" value="on" checked>
+                        <label class="form-check-label" for="captionsToggle">Add captions</label>
+                    </div>
+                    <div class="form-check form-switch effects-captions">
+                        <input class="form-check-input" type="checkbox" role="switch" id="syncToggle" name="sync" value="on" checked>
+                        <label class="form-check-label" for="syncToggle">Match pictures to the story</label>
+                        <small class="effects-hint">Each picture changes when its part of the text is spoken. Off = equal time for each picture.</small>
+                    </div>
+                    <div class="form-check form-switch effects-captions">
+                        <input class="form-check-input" type="checkbox" role="switch" id="focusToggle" name="focus" value="on"
+                               {% if focus_available %}checked{% else %}disabled{% endif %}>
+                        <label class="form-check-label" for="focusToggle">Zoom toward faces</label>
+                        {% if focus_available %}
+                        <small class="effects-hint">Finds faces in your photos on your own computer. Nothing is sent to the internet.</small>
+                        {% else %}
+                        <small class="effects-hint">Not installed. Run: <code>uv pip install "opencv-python-headless&lt;5"</code> then restart both programs.</small>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div id="errorBox" class="alert alert-danger d-none" role="alert"></div>
+
+                <button type="submit" class="submit-btn" id="submitBtn">
+                    Create AI Reel
+                </button>
+
+                {% include "partials/progress_panel.html" %}
+            </form>
+        </div>
+    </div>
+</section>
+
+{% include "partials/done_modal.html" %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/image-picker.js') }}"></script>
+<script src="{{ url_for('static', filename='js/job-progress.js') }}"></script>
+<script src="{{ url_for('static', filename='js/job-form.js') }}"></script>
+<script src="{{ url_for('static', filename='js/script-writer.js') }}"></script>
+<script src="{{ url_for('static', filename='js/ai-create-page.js') }}"></script>
+{% endblock %}

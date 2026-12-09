@@ -34,6 +34,30 @@ def _clock_to_seconds(text: str) -> float | None:
     return int(hours) * 3600 + int(minutes) * 60 + float(seconds)
 
 
+def run_ffmpeg(
+    command: list[str],
+    total_seconds: float,
+    on_progress: Callable[[float], None] | None = None,
+    cwd: Path | None = None,
+) -> None:
+    """Run ffmpeg. Calls on_progress(0.0 .. 1.0) while it works. Raises RuntimeError if it fails.
+    `command` must start with "ffmpeg" and must not contain -progress or -loglevel."""
+    full = [command[0], "-loglevel", "error", "-nostats", "-progress", "pipe:1", *command[1:]]
+    # stderr goes into stdout, so one loop reads everything and the pipe cannot fill up
+    process = subprocess.Popen(full, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=cwd)
+    error_lines = []
+    for line in process.stdout:
+        line = line.strip()
+        if line.startswith("out_time="):
+            seconds = _clock_to_seconds(line[len("out_time="):])
+            if seconds is not None and on_progress:
+                on_progress(min(seconds / total_seconds, 1.0))
+        elif line and not _PROGRESS_LINE.match(line):
+            error_lines.append(line)
+    if process.wait() != 0:
+        raise RuntimeError("ffmpeg failed: " + " | ".join(error_lines[-5:]))
+
+
 def render_reel(
     timeline: list[tuple[Path, float]],
     audio_path: Path,
@@ -47,7 +71,7 @@ def render_reel(
     _write_timeline_file(timeline, timeline_path)
 
     command = [
-        "ffmpeg", "-y", "-loglevel", "error", "-nostats", "-progress", "pipe:1",
+        "ffmpeg", "-y",
         "-f", "concat", "-safe", "0", "-i", str(timeline_path),
         "-i", str(audio_path),
         "-vf", "scale=1080:1920:force_original_aspect_ratio=decrease,"
@@ -55,16 +79,4 @@ def render_reel(
         "-c:v", "libx264", "-c:a", "aac", "-shortest", "-r", "30", "-pix_fmt", "yuv420p",
         str(output_path),
     ]
-    # stderr goes into stdout, so one loop reads everything and the pipe cannot fill up
-    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    error_lines = []
-    for line in process.stdout:
-        line = line.strip()
-        if line.startswith("out_time="):
-            seconds = _clock_to_seconds(line[len("out_time="):])
-            if seconds is not None and on_progress:
-                on_progress(min(seconds / total, 1.0))
-        elif line and not _PROGRESS_LINE.match(line):
-            error_lines.append(line)
-    if process.wait() != 0:
-        raise RuntimeError("ffmpeg failed: " + " | ".join(error_lines[-5:]))
+    run_ffmpeg(command, total, on_progress)

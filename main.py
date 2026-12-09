@@ -2,8 +2,8 @@
 from flask import Flask, jsonify, render_template, request
 
 import config
-from core import jobs, progress, scriptwriting, submission
-from services import script, voices
+from core import ai_submission, jobs, progress, scriptwriting, submission
+from services import effects, focus, script, voices
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_BYTES
@@ -15,26 +15,62 @@ def home():
     return render_template("index.html")
 
 
+def _has_elevenlabs() -> bool:
+    return bool(config.ELEVENLABS_API_KEY)
+
+
+def _voice_choices():
+    """Paid voices are offered only when a key exists. Free voices are always offered."""
+    return voices.choices(include_elevenlabs=_has_elevenlabs())
+
+
+def _job_response(make_job):
+    """Run make_job() and answer the browser: {job_id} with 202, or {error} with 422."""
+    try:
+        job = make_job()
+    except submission.InvalidSubmission as error:
+        return jsonify(error=str(error)), 422
+    return jsonify(job_id=job.id), 202
+
+
 @app.route("/create", methods=["GET", "POST"])
 def create():
+    """The basic reel page: images + text + voice."""
     if request.method == "POST":
-        try:
-            job = submission.submit(
-                text=request.form.get("text"),
-                uploads=request.files.getlist("files"),
-                voice=request.form.get("voice"),
-            )
-        except submission.InvalidSubmission as error:
-            return jsonify(error=str(error)), 422
-        return jsonify(job_id=job.id), 202
+        return _job_response(lambda: submission.submit(
+            text=request.form.get("text"),
+            uploads=request.files.getlist("files"),
+            voice=request.form.get("voice"),
+        ))
+    return render_template("create.html", voices=_voice_choices(), default_voice=voices.default_key(_has_elevenlabs()))
 
+
+@app.route("/ai-create", methods=["GET", "POST"])
+def ai_create():
+    """The AI reel page: script writer, transitions, motion, captions."""
+    if request.method == "POST":
+        return _job_response(lambda: ai_submission.submit(
+            text=request.form.get("text"),
+            uploads=request.files.getlist("files"),
+            voice=request.form.get("voice"),
+            transition=request.form.get("transition"),
+            motion=request.form.get("motion"),
+            captions=request.form.get("captions"),
+            sync=request.form.get("sync"),
+            focus=request.form.get("focus"),
+        ))
     return render_template(
-        "create.html",
-        voices=voices.choices(),
-        default_voice=voices.DEFAULT_VOICE,
+        "ai_create.html",
+        voices=_voice_choices(),
+        default_voice=voices.default_key(_has_elevenlabs()),
         tones=script.choices(),
         default_tone=script.DEFAULT_TONE,
         script_max_images=config.SCRIPT_MAX_IMAGES,
+        transitions=effects.transition_choices(),
+        default_transition=effects.DEFAULT_TRANSITION,
+        motions=effects.motion_choices(),
+        default_motion=effects.DEFAULT_MOTION,
+        focus_available=focus.available(),
     )
 
 

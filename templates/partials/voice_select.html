@@ -1,0 +1,8 @@
+<div class="voice-container">
+    <label for="voiceSelect" class="voice-label">Choose a voice</label>
+    <select id="voiceSelect" name="voice" class="voice-select">
+        {% for key, label in voices %}
+        <option value="{{ key }}" {% if key == default_voice %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+</div>

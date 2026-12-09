@@ -4,7 +4,7 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/create.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/script-writer.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/page-switch.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -13,43 +13,11 @@
         <div class="upload-container">
             <h1 class="upload-title">Create Your Reel</h1>
             <p class="upload-instructions">Upload your Image files to create an amazing reel. You can upload multiple files.</p>
+            <p class="page-switch">Want animation, captions, transitions and an AI script writer? <a href="/ai-create">Try the AI Reel page &rarr;</a></p>
 
             <form id="myDropzone" class="dropzone" method="post" enctype="multipart/form-data">
-                <div class="file-input-group">
-                    <input id="fileInput" name="files" type="file" class="file-input" accept="image/*" multiple />
-                </div>
-                <div id="previewGrid" class="preview-grid"></div>
-
-                <div class="voice-container">
-                    <label for="voiceSelect" class="voice-label">Choose a voice</label>
-                    <select id="voiceSelect" name="voice" class="voice-select">
-                        {% for key, label in voices %}
-                        <option value="{{ key }}" {% if key == default_voice %}selected{% endif %}>{{ label }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="form-check form-switch ai-toggle">
-                    <input class="form-check-input" type="checkbox" role="switch" id="aiToggle">
-                    <label class="form-check-label" for="aiToggle">Create AI-powered reel</label>
-                </div>
-
-                <div id="aiPanel" class="d-none">
-                    <div class="script-writer">
-                        <p class="script-writer-title">Need help with the text? Let AI write it from your images.</p>
-                        <div class="script-writer-row">
-                            <select id="toneSelect" class="script-tone" aria-label="Tone of the script">
-                                {% for key, label in tones %}
-                                <option value="{{ key }}" {% if key == default_tone %}selected{% endif %}>{{ label }}</option>
-                                {% endfor %}
-                            </select>
-                            <input id="topicInput" type="text" class="script-topic" maxlength="200"
-                                   placeholder="Topic (optional)" aria-label="Topic or idea">
-                        </div>
-                        <button type="button" id="writeScriptBtn" class="script-btn" data-max-images="{{ script_max_images }}">&#10024; Write script with AI</button>
-                        <small class="script-hint">The AI looks at up to {{ script_max_images }} of your images, in order. You can edit the text before you create the reel. Your images are sent to Google's Gemini AI to write the script.</small>
-                    </div>
-                </div>
+                {% include "partials/image_picker.html" %}
+                {% include "partials/voice_select.html" %}
 
                 <div class="text-input-container">
                     <textarea class="text-input" id="textInput" name="text" placeholder="Enter your text to be added as voice here..." rows="4"></textarea>
@@ -61,39 +29,18 @@
                     Create Reel
                 </button>
 
-                <div id="progressPanel" class="mt-4 d-none">
-                    <div class="d-flex justify-content-between mb-1">
-                        <span id="progressMessage">Starting...</span>
-                        <strong id="progressPercent">0%</strong>
-                    </div>
-                    <div class="progress" style="height: 22px;">
-                        <div id="progressBar" class="progress-bar progress-bar-striped progress-bar-animated"
-                             role="progressbar" style="width: 0%" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
-                    </div>
-                </div>
+                {% include "partials/progress_panel.html" %}
             </form>
         </div>
     </div>
 </section>
 
-<div class="modal fade" id="doneModal" tabindex="-1" aria-labelledby="doneModalTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content text-center p-4">
-            <h4 id="doneModalTitle" class="mb-3">Your reel is ready!</h4>
-            <p>Check the Gallery section to watch it.</p>
-            <div class="d-flex gap-2 justify-content-center mt-2">
-                <a href="/gallery" class="btn btn-primary">Open Gallery</a>
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Create another</button>
-            </div>
-        </div>
-    </div>
-</div>
+{% include "partials/done_modal.html" %}
 {% endblock %}
 
 {% block extra_js %}
 <script src="{{ url_for('static', filename='js/image-picker.js') }}"></script>
 <script src="{{ url_for('static', filename='js/job-progress.js') }}"></script>
-<script src="{{ url_for('static', filename='js/script-writer.js') }}"></script>
-<script src="{{ url_for('static', filename='js/reveal-toggle.js') }}"></script>
+<script src="{{ url_for('static', filename='js/job-form.js') }}"></script>
 <script src="{{ url_for('static', filename='js/create-page.js') }}"></script>
 {% endblock %}
