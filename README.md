@@ -1,391 +1,321 @@
 # AI Reel Generator
 
-A web app that turns your pictures and a short text into a vertical video reel (1080×1920, 30 fps). The reel has a voice, and it can have captions, camera motion and transitions.
+Turn your pictures and a short text into a vertical reel with a voice, captions, camera motion and transitions. It runs on your own computer, and every feature has a free option.
 
-You run it on your own computer. The voice, the video and the face detection run on your computer. Only the optional script writer and the voice service use the internet.
+<p align="center">
+  <img src="docs/images/ai-page.png" alt="The AI Reel page: image picker, script writer, voice list and reel style options" width="340">
+  &nbsp;&nbsp;
+  <img src="docs/images/reel-frames.png" alt="Five frames of a reel made with the app: sunrise, town, forest, lake and night, each with a caption" width="620">
+</p>
 
----
+## Overview
+
+AI Reel Generator is for people who have pictures and an idea but no video editor. You upload pictures and write a short text, or let an AI write it. The app speaks the text, shows the pictures in order and adds captions, motion and transitions. It replaces manual editing in a video app for simple story reels.
+
+## Quick start
+
+You need [uv](https://docs.astral.sh/uv/) and [ffmpeg](https://ffmpeg.org/download.html) first (see [Prerequisites](#prerequisites)).
+
+```bash
+git clone https://github.com/K-Rishab/Ai-Reel-Generator.git
+cd Ai-Reel-Generator
+uv sync
+uv run python main.py
+```
+
+Open a second terminal in the same folder and start the worker:
+
+```bash
+uv run python generate_process.py
+```
+
+Open <http://127.0.0.1:5000> in your browser. You should see the home page. Go to **Create Reel** or **AI Reel**.
+
+You need no API key. Free voices work at once. A key is needed only for the AI script writer (see [Configuration](#configuration)).
 
 ## Contents
 
-1. [Features](#1-features)
-2. [Reel types: which page to use](#2-reel-types-which-page-to-use)
-3. [How to get the best reel](#3-how-to-get-the-best-reel)
-4. [Where to find or make images](#4-where-to-find-or-make-images)
-5. [Tech stack and why we chose it](#5-tech-stack-and-why-we-chose-it)
-6. [Install](#6-install)
-7. [Settings (.env file)](#7-settings-env-file)
-8. [Run the app](#8-run-the-app)
-9. [How to use the app, step by step](#9-how-to-use-the-app-step-by-step)
-10. [How it works inside](#10-how-it-works-inside)
-11. [Project structure](#11-project-structure)
-12. [Limits and rules](#12-limits-and-rules)
-13. [Troubleshooting](#13-troubleshooting)
-14. [Privacy, cost and licences](#14-privacy-cost-and-licences)
-15. [Known limits and ideas for later](#15-known-limits-and-ideas-for-later)
-16. [How to add a feature without breaking the code](#16-how-to-add-a-feature-without-breaking-the-code)
+- [Key features](#key-features)
+- [Reel types](#reel-types)
+- [Prerequisites](#prerequisites)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [Usage](#usage)
+- [Examples](#examples)
+- [Tips for a better reel](#tips-for-a-better-reel)
+- [Where to find images](#where-to-find-images)
+- [Tech stack](#tech-stack)
+- [How it works](#how-it-works)
+- [Project structure](#project-structure)
+- [Limits](#limits)
+- [Troubleshooting](#troubleshooting)
+- [Privacy, cost and licences](#privacy-cost-and-licences)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [License](#license)
+- [Credits](#credits)
 
----
+## Key features
 
-## 1. Features
+- **Many pictures in one reel.** Preview each picture and remove any of them.
+- **Free voices.** 9 voices (US, British and Indian English, and Hindi). No account and no key.
+- **More voices (optional).** 10 ElevenLabs voices appear when you set a key.
+- **AI script writer.** Gemini reads your pictures and writes the text. You can edit it.
+- **7 transitions.** Fade, Dissolve, Slide, Wipe, Circle open, Dip to black, None.
+- **5 camera motions.** Zoom in, Zoom out, Pan, Mixed, None.
+- **Captions.** The spoken words show on the video.
+- **Story sync.** Each picture changes when its part of the text is spoken.
+- **Face zoom.** The motion aims at a face in the picture.
+- **Progress bar and gallery.** See the job progress and play your finished reels.
 
-| Feature | Basic page | AI page |
-|---|---|---|
-| Upload many PNG or JPG pictures | Yes | Yes |
-| Picture preview and remove button | Yes | Yes |
-| Voice from your text | Yes | Yes |
-| Free voices (no account, no key) | Yes | Yes |
-| ElevenLabs voices (only if you set a key) | Yes | Yes |
-| AI script writer (Gemini) | No | Yes |
-| 6 script tones | No | Yes |
-| 7 transitions | No | Yes |
-| 5 camera motions | No | Yes |
-| Captions that follow the spoken words | No | Yes |
-| Match pictures to the story (story sync) | No | Yes |
-| Zoom toward faces | No | Yes |
-| Blurred background for pictures that are not portrait | No (black bars) | Yes |
-| Progress bar and "done" pop-up | Yes | Yes |
-| Gallery of finished reels | Yes | Yes |
-
-**Voices.** There are 9 free voices: US, British and Indian English, and Hindi. There are 10 ElevenLabs voices. They appear in the list only when `ELEVENLABS_API_KEY` is set.
-
-**Transitions.** Fade, Dissolve, Slide, Wipe, Circle open, Dip to black, None (hard cut).
-
-**Motions.** Slow zoom in, Slow zoom out, Slow pan, Mixed (changes for each picture), None (still pictures).
-
-**Script tones.** Friendly, Funny, Motivational, Dramatic, Professional, Calm.
-
----
-
-## 2. Reel types: which page to use
+## Reel types
 
 The app makes two kinds of reel.
 
-### Type 1: Basic reel (`/create`)
-
-- Every picture shows for the same time. The time is the length of the voice divided by the number of pictures.
-- Each picture is fitted inside the portrait frame. A picture that is not portrait gets black bars.
-- No motion, no transitions and no captions.
-- Use it when you want a fast, plain slideshow with a voice.
-
-### Type 2: AI reel (`/ai-create`)
-
-The AI reel has all the options of the basic reel. It adds these options:
-
-| Option | What it does | When to use it |
+| | Basic reel | AI reel |
 |---|---|---|
-| **Write script with AI** | Gemini looks at up to 10 of your pictures and writes the text. You can edit the text. | You have pictures but no text. |
-| **Transition** | A visual change between two pictures. | Almost always. Use Fade or Dissolve if you are not sure. |
-| **Animation** | Slow camera motion on each picture. | Almost always. Use Slow zoom in or Mixed. |
-| **Add captions** | White words with a black outline at the bottom. About 4 words show at a time. | Always, for people who watch with no sound. |
-| **Match pictures to the story** (story sync) | Each picture changes when its part of the text is spoken. | When each picture shows a different part of the story. |
-| **Zoom toward faces** | The motion aims at a face in the picture. | Pictures of people. |
+| Page | `/create` | `/ai-create` |
+| Time for each picture | Equal | Equal, or matched to the story |
+| Picture that is not portrait | Black bars | Blurred copy of the picture fills the space |
+| Motion, transitions, captions | No | Yes |
+| AI script writer | No | Yes |
+| Best for | A fast slideshow with a voice | A story, a travel reel, a photo reel |
 
-### Storyline reel (AI page with story sync on)
+**Storyline reel.** This is the AI reel with **Match pictures to the story** switched on. Your pictures are the scenes and your text is the story. The app changes to the next picture at a pause in the speech. It prefers a full stop or a comma.
 
-A storyline reel is an AI reel with **Match pictures to the story** switched on. The order of the pictures is the order of the story. The app changes to the next picture at a pause between spoken words. It prefers a pause at a full stop or a comma.
-
-If you switch story sync off, every picture gets an equal time, like the basic reel.
-
-### Quick choice
+**Which one should I pick?**
 
 | You want | Use |
 |---|---|
-| A fast slideshow with a voice | Basic page |
-| A short story told with pictures | AI page, story sync **on** |
-| A relaxed photo reel with soft motion | AI page, story sync off, Slow zoom in, Fade |
-| A reel with a script written for you | AI page, press **Write script with AI** first |
-| A reel in Hindi | AI page or basic page, choose Swara or Madhur (check the captions: see Troubleshooting) |
+| A quick slideshow with a voice | Basic reel |
+| A short story told with pictures | AI reel, story sync **on** |
+| A calm photo reel | AI reel, story sync off, Slow zoom in, Fade |
+| A reel with a script written for you | AI reel, press **Write script with AI** first |
+| A reel with a Hindi voice | Basic or AI reel, voice Swara or Madhur (see [Troubleshooting](#troubleshooting) for captions) |
 
----
+## Prerequisites
 
-## 3. How to get the best reel
+| Tool | Version | Check |
+|---|---|---|
+| [uv](https://docs.astral.sh/uv/) | any current version | `uv --version` |
+| Python | 3.14 (uv installs it for you if it is missing) | `uv python list --only-installed` |
+| [ffmpeg](https://ffmpeg.org/download.html) | A build with the `xfade` and `subtitles` filters | `ffmpeg -version` |
+| Internet | For free voices and the script writer | - |
 
-### Pictures
+**Install ffmpeg on Windows:**
 
-1. **Use portrait pictures (9:16).** The best size is 1080×1920 or larger. Phone photos in portrait mode work well.
-2. **Other shapes work.** On the AI page, the app fills the empty space with a blurred copy of the picture. On the basic page, the empty space is black.
-3. **Use PNG or JPG only.** Other types are ignored.
-4. **Put the pictures in story order.** The number on each preview shows its place in the reel. New pictures go to the end of the list. The app cannot reorder pictures. To change the order, remove the pictures that are in the wrong place and add them again. A tip: name the files `01`, `02`, `03` and so on. When you select many files at once, the order usually follows the file names. Check the numbers on the previews. The app skips a picture that you add twice.
-5. **Use one clear idea for each picture.** The viewer has only a few seconds to look at it.
-6. **Keep the total upload under 50 MB.**
-
-### Text
-
-1. **Plan about 12 words for each picture.** This is the same number the script writer uses. A person speaks about 2.5 words each second, so 12 words is about 5 seconds.
-2. **Write one short sentence for each picture.** Story sync cuts at punctuation first. A full stop or a comma at the end of each picture's part gives the cleanest cut.
-3. **Write for the ear.** Use short, simple sentences. Spell out numbers and symbols that the voice might read in a strange way.
-4. **Do not give a picture less than 1.5 seconds.** That is the shortest time the app allows for one picture. For very short voices the app lowers this limit.
-5. **The reel is as long as the voice.** Count your words to control the length.
-
-### Options (a good starting point)
-
-These are suggestions from our own testing. They are not rules.
-
-| Goal | Voice | Transition | Animation | Options |
-|---|---|---|---|---|
-| Story | Free Aria or Jenny | Fade | Mixed | Captions on, story sync on |
-| Travel or nature | Free Sonia or Ryan | Dissolve | Slow pan | Captions on, story sync on |
-| People and events | Free Jenny or Guy | Fade | Slow zoom in | Captions on, zoom toward faces on |
-| Calm or poetry | Free Aria, tone **Calm** | Dissolve | Slow zoom out | Captions on |
-| Fast, energetic | Free Guy, tone **Motivational** | Slide or Wipe | Slow zoom in | Captions on, story sync on |
-| Indian audience | Neerja or Prabhat (English), Swara or Madhur (Hindi) | Fade | Mixed | Captions on |
-
-Transitions are short. The app uses at most 0.6 seconds for each one, and never more than 40% of the shortest picture.
-
-### The best result, in 6 steps
-
-1. Pick 5 to 8 portrait pictures that tell a story.
-2. Put them in order.
-3. Press **Write script with AI**, or write about 12 words for each picture.
-4. Read the text aloud. Cut anything that is hard to say.
-5. Switch on captions and story sync.
-6. Make the reel. If you do not like it, change one option and make it again.
-
----
-
-## 4. Where to find or make images
-
-### Free photo sites
-
-| Site | Licence summary (checked on 10 Dec 2026) |
-|---|---|
-| [Pexels](https://www.pexels.com/license/) | Free for commercial use. No credit needed. You must not show identifiable people in a bad light. You must not imply that a person or brand endorses your content. |
-| [Unsplash](https://unsplash.com/license) | Free for commercial and non-commercial use. No credit needed (credit is welcome). |
-| [Pixabay](https://pixabay.com/service/license-summary/) | Free to use. No credit needed. Pictures that show a logo or brand have limits for commercial use. Some pictures may have extra rights. Check each picture. |
-
-Licences can change. Read the licence page of a site before you publish a reel in public.
-
-### Your own pictures
-
-Your own phone photos are the best choice. You own them. They are also the pictures that show real faces, so the face zoom works well.
-
-### AI-made pictures
-
-You can make pictures with an AI image tool and upload them. Free plans, limits, picture sizes and licence terms are different for each tool and they change often. Check these points before you use a tool:
-
-- Does the free plan add a logo to the picture?
-- What size is the picture? Choose 1080×1920 (or the nearest portrait size).
-- Does the licence allow your use?
-
-As an example, the documentation of the Pollinations free service said (when we read it) that it made 768×768 pictures with a logo and allowed one picture each 45 seconds. Pictures of that size are small for a 1080×1920 reel. We did not build Pollinations into the app.
-
-### Demo pictures
-
-You can use the 5 demo pictures and the demo text from the demo kit to test the app. The text is: "The sun rises slowly over the quiet hills. The little town wakes up, and the windows begin to glow. Pine trees stand tall and watch the morning pass. At noon, the lake shines like a mirror. Night comes softly, and the stars take over the sky."
-
----
-
-## 5. Tech stack and why we chose it
-
-| Part | Tool | What it does | Why we chose it |
-|---|---|---|---|
-| Language | Python | All the logic. | Easy to read. It has a library for every part of this project. |
-| Web framework | Flask | Routes, upload, status. | Small and simple. This app needs no more than a few routes. |
-| Templates | Jinja2 (comes with Flask) | HTML pages and shared parts. | No extra tool needed. |
-| Look | Bootstrap 5 and Font Awesome (from CDN) | Layout and icons. | A good look with little CSS. |
-| Browser code | Plain JavaScript in small files | Preview, remove button, progress bar. | No build step and no framework to learn. |
-| Video | ffmpeg | Motion, transitions, captions, sound, the final MP4. | The standard tool for video. It is free and runs on your computer. |
-| Free voice | edge-tts | Speech and the time of each spoken word. | Free, no account, no key. The word times let us make captions and story sync. |
-| Extra voice (optional) | ElevenLabs | More voices. | Kept as an optional engine. It loads only when you set a key. |
-| Script writer | Google Gemini (`google-genai`) | Writes the text from your pictures. | It reads pictures, and it has a free tier. |
-| Face detection | OpenCV (Haar cascade) | Finds faces so the motion can aim at them. | Free and runs on your computer. No picture leaves your computer. It is classic computer vision, not deep learning. |
-| Settings | python-dotenv | Reads the `.env` file. | Keeps keys out of the code. |
-| Storage | Plain files in folders | Jobs, status, finished reels. | No database to install. |
-
-### Why two programs?
-
-The **web app** (`main.py`) and the **worker** (`generate_process.py`) are two separate programs. They share only files in a job folder. A long video render cannot freeze the web page, and a crash in the worker cannot stop the web app.
-
-### Why this code layout?
-
-The rule for this project is **low coupling and high cohesion**. In plain words: each file does one job, and files know as little as possible about each other.
-
-- `core/` has the app rules.
-- `services/` has one file for each outside tool (ffmpeg, edge-tts, Gemini, OpenCV).
-- A service file never imports from `core/`.
-- A route file has routes only.
-
----
-
-## 6. Install
-
-These steps are for Windows with `uv`. On Mac or Linux, use the same steps with the right activate command.
-
-### 1. Install ffmpeg
-
-The app needs `ffmpeg` and `ffprobe` on your PATH. On Windows you can run:
-
-```
+```bash
 winget install Gyan.FFmpeg
 ```
 
-If `winget` cannot find it, download a Windows build from the ffmpeg download page and add its `bin` folder to your PATH. Close the terminal and open a new one. Then check:
+If `winget` cannot find it, download a Windows build from the ffmpeg site and add its `bin` folder to your PATH. Then open a new terminal and check the filters:
 
-```
-ffmpeg -version
+```bash
 ffmpeg -filters | findstr "xfade subtitles"
 ```
 
-The second command must show both `xfade` and `subtitles`. If one is missing, install a newer or "full" build of ffmpeg. The AI page needs both filters.
+Both names must show. On Mac or Linux, use `grep` instead of `findstr`. The AI page needs both filters.
 
-### 2. Make an environment and install the packages
+## Installation
 
-In the project folder:
+1. Get the code:
 
-```
-uv venv
-.venv\Scripts\activate
-uv pip install flask python-dotenv edge-tts google-genai "opencv-python-headless<5"
-```
+   ```bash
+   git clone https://github.com/K-Rishab/Ai-Reel-Generator.git
+   cd Ai-Reel-Generator
+   ```
 
-Optional, only if you want ElevenLabs voices:
+2. Install the packages. They are listed in `pyproject.toml`:
 
-```
-uv pip install elevenlabs
-```
+   ```bash
+   uv sync
+   ```
 
-Keep the `<5` in the OpenCV line. OpenCV 5.0.0 does not include the face detection file that this project needs. OpenCV 4.x does.
+3. Check that it worked:
 
----
+   ```bash
+   uv run python -c "import flask, edge_tts, cv2; print('OK')"
+   ```
 
-## 7. Settings (.env file)
+   It prints `OK`.
 
-Make a file named `.env` in the project folder (next to `main.py`). Never share this file and never upload it to GitHub.
+**Packages in `pyproject.toml`:** `flask`, `jinja2`, `python-dotenv`, `edge-tts`, `google-genai`, `opencv-python-headless<5` and `elevenlabs`.
 
-```
-GEMINI_API_KEY=your_google_ai_studio_key
-# Optional
-ELEVENLABS_API_KEY=your_elevenlabs_key
-GEMINI_MODEL=gemini-3.1-flash-lite
-```
+Keep the `<5` on OpenCV. OpenCV 5.0.0 does not ship the face-detection file that this project uses. OpenCV 4.x does.
 
-| Name | Needed? | What it does |
-|---|---|---|
-| `GEMINI_API_KEY` | Only for **Write script with AI** | Get a key in [Google AI Studio](https://aistudio.google.com/apikey). Without it, the script button shows a message. All other features work. |
-| `ELEVENLABS_API_KEY` | No | Adds the 10 ElevenLabs voices to the voice list. |
-| `GEMINI_MODEL` | No | Changes the Gemini model. The default is `gemini-3.1-flash-lite`. If Google renames the model, set a new name here. |
+**If you add a package by hand,** use `uv add <package>` and not `uv pip install`. `uv sync` removes any package that is not listed in `pyproject.toml`.
 
-You can run the app with **no keys at all**. You then get the free voices and every feature except the script writer.
+## Configuration
 
----
-
-## 8. Run the app
-
-You must run **two programs**, each in its own terminal. Both need the environment active.
-
-**Terminal 1 (web app):**
+Make a file named `.env` in the project folder, next to `main.py`. It is in `.gitignore`. Never share it.
 
 ```
-.venv\Scripts\activate
-python main.py
+GEMINI_API_KEY=paste-your-key-here
 ```
 
-**Terminal 2 (worker):**
+| Name | Required | Default | What it changes |
+|---|---|---|---|
+| `GEMINI_API_KEY` | Only for the script writer | none | Switches on **Write script with AI**. Get a key in [Google AI Studio](https://aistudio.google.com/apikey). |
+| `GEMINI_MODEL` | No | `gemini-3.1-flash-lite` | The Gemini model name. Change it if Google renames the model. |
+| `ELEVENLABS_API_KEY` | No | none | Adds the 10 ElevenLabs voices to the voice list. |
 
-```
-.venv\Scripts\activate
-python generate_process.py
-```
+Without any key, the app still works. You get the free voices and every feature except the script writer.
 
-Open <http://127.0.0.1:5000> in your browser.
+Other settings are in `config.py`: the upload size limit, the allowed picture types and the worker check time.
 
-If you start only the web app, the progress bar stays at "Waiting in the queue..." because no worker takes the job.
+## Usage
 
-After you install or change a package, restart **both** programs.
+Start the two programs (see [Quick start](#quick-start)). The web app and the worker must both run. If only the web app runs, the progress bar stays at "Waiting in the queue...".
 
----
+### Make a basic reel
 
-## 9. How to use the app, step by step
-
-### Basic reel
-
-1. Open **Create Reel** in the menu.
-2. Click **Choose Files** and select your pictures (PNG or JPG). You can click again to add more. New pictures go to the end.
-3. Check the small previews and their numbers. The numbers show the order in the reel. Click the red **×** on a picture to remove it.
-4. Type your text in the text box.
+1. Open **Create Reel**.
+2. Click **Choose Files** and select your PNG or JPG pictures. Click again to add more. New pictures go to the end.
+3. Check the numbers on the previews. They show the order in the reel. Click **×** to remove a picture.
+4. Type your text.
 5. Choose a voice.
-6. Click **Create Reel**.
-7. Watch the progress bar. When it is done, a pop-up shows your reel.
-8. Open **Gallery** at any time to see all finished reels.
+6. Click **Create Reel**. Wait for the pop-up.
 
-### AI reel
+### Make an AI reel
 
-1. Open **AI Reel** in the menu.
-2. Add and check your pictures, as above.
-3. Write your text, **or** use the script writer:
-   1. Choose a tone.
-   2. Optional: type a topic (up to 200 characters).
-   3. Click **Write script with AI**.
-   4. Read the text. Edit it as you like.
+1. Open **AI Reel**.
+2. Add your pictures, as above.
+3. Write your text. Or let the AI write it:
+   1. Choose a tone: Friendly, Funny, Motivational, Dramatic, Professional or Calm.
+   2. Optional: type a topic.
+   3. Click **Write script with AI**, then edit the text.
 4. Choose a voice.
-5. Under **Reel style**, choose a transition and an animation.
-6. Switch these options on or off:
-   - **Add captions**
-   - **Match pictures to the story**
-   - **Zoom toward faces**
-7. Click **Create AI Reel**.
-8. Wait for the pop-up. The reel is also in the **Gallery**.
+5. Choose a transition and an animation.
+6. Switch on or off: **Add captions**, **Match pictures to the story**, **Zoom toward faces**.
+7. Click **Create AI Reel**. Wait for the pop-up.
 
-### Where the files are
+### Find your reels
 
 | What | Where |
 |---|---|
-| Finished reels | `static/reels/<job-id>.mp4` |
-| Job folders (pictures, text, status) | `user_uploads/<job-id>/` |
+| Finished reels | **Gallery** page, or `static/reels/<job-id>.mp4` |
+| Pictures and status of each job | `user_uploads/<job-id>/` |
 | List of finished and failed jobs | `done.txt` and `failed.txt` |
 
 You can delete old job folders and old reels to free disk space.
 
----
+## Examples
 
-## 10. How it works inside
+Example files are in `examples/demo/`: five pictures and a text file.
 
-### The steps of one AI reel
+### Example 1: a story reel
 
-1. **Submit.** The web app checks the text and the pictures, then saves a job folder. It writes the file `READY` last. This way the worker never sees a half-saved job.
-2. **Queue.** The worker looks for jobs with a `READY` file every 4 seconds.
-3. **Voice** (35% of the progress bar). The worker sends your text to the voice engine. It saves the audio and the time of each spoken word.
-4. **Captions** (5%, only if captions are on). The worker makes a caption file from the word times.
-5. **Story sync** (part of the render step). The worker decides how long each picture shows. It cuts at gaps between words, and it prefers punctuation.
-6. **Face points** (part of the render step, only if face zoom is on). OpenCV finds a face in each picture. The motion aims at that point.
-7. **Render** (60%). ffmpeg adds motion, transitions, the blurred background and the captions. It adds the audio. The reel is exactly as long as the voice.
-8. **Done.** The worker writes the job ID in `done.txt` (or `failed.txt`). The browser asks `/status/<id>` and shows the pop-up.
+1. Open **AI Reel**.
+2. Add the five pictures from `examples/demo/`.
+3. Paste the text from `examples/demo/story.txt`:
 
-The basic reel has two steps only: voice (40%) and video (60%).
+   > The sun rises slowly over the quiet hills. The little town wakes up, and the windows begin to glow. Pine trees stand tall and watch the morning pass. At noon, the lake shines like a mirror. Night comes softly, and the stars take over the sky.
 
-### Web routes
+4. Choose these options: voice **Aria (free)**, transition **Fade**, animation **Mixed**, captions **on**, story sync **on**.
+5. Click **Create AI Reel**.
 
-| Route | Job |
+The text has five sentences for five pictures. Each picture changes when its sentence is spoken.
+
+### Example 2: a reel with a script from the AI
+
+1. Open **AI Reel** and add 4 to 6 of your own pictures.
+2. Choose the tone **Calm**. Type the topic `A weekend by the lake`.
+3. Click **Write script with AI**. Read the text and edit any line.
+4. Choose voice **Sonia (free)**, transition **Dissolve**, animation **Slow zoom out**.
+5. Switch on captions and story sync. Click **Create AI Reel**.
+
+This example needs `GEMINI_API_KEY`.
+
+## Tips for a better reel
+
+### Pictures
+
+1. **Use portrait pictures (9:16).** A size of 1080×1920 or more is best. Phone photos in portrait mode work well.
+2. **Other shapes work.** The AI page fills the empty space with a blurred copy of the picture. The basic page adds black bars.
+3. **Use PNG or JPG.** The app ignores other types.
+4. **Put the pictures in story order.** The app cannot reorder pictures. To change the order, remove the pictures that are in the wrong place and add them again. Name your files `01`, `02`, `03` and so on. When you select many files at once, the order usually follows the file names.
+5. **Show one clear idea in each picture.**
+
+### Text
+
+1. **Plan about 12 words for each picture.** A person speaks about 2.5 words each second. So 12 words is about 5 seconds.
+2. **Write one short sentence for each picture.** Story sync cuts at punctuation first. A full stop or a comma at the end of each part gives the cleanest cut.
+3. **Write for the ear.** Use short, simple sentences. Spell out numbers and symbols.
+4. **The reel is as long as the voice.** Count your words to control the length.
+5. **Do not give a picture less than 1.5 seconds.** That is the shortest time that story sync allows.
+
+### Options to start with
+
+These are suggestions, not tested rules.
+
+| Goal | Voice | Transition | Animation | Options |
+|---|---|---|---|---|
+| Story | Aria or Jenny | Fade | Mixed | Captions on, story sync on |
+| Travel or nature | Sonia or Ryan | Dissolve | Slow pan | Captions on, story sync on |
+| People and events | Jenny or Guy | Fade | Slow zoom in | Captions on, face zoom on |
+| Calm or poetry | Aria, tone **Calm** | Dissolve | Slow zoom out | Captions on |
+| Fast and energetic | Guy, tone **Motivational** | Slide or Wipe | Slow zoom in | Captions on, story sync on |
+
+## Where to find images
+
+| Source | Licence (checked 10 Dec 2026) |
 |---|---|
-| `/` | Home page |
-| `/create` | Basic reel page and upload |
-| `/ai-create` | AI reel page and upload |
-| `/script` | The AI script writer (it never makes a job) |
-| `/status/<id>` | Progress of a job |
-| `/gallery` | List of finished reels |
+| Your own photos | You own them. Face zoom works well with them. |
+| [Pexels](https://www.pexels.com/license/) | Free for commercial use. No credit needed. Do not show identifiable people in a bad light. Do not imply that a person or brand endorses your content. |
+| [Unsplash](https://unsplash.com/license) | Free for commercial and non-commercial use. No credit needed. |
+| [Pixabay](https://pixabay.com/service/license-summary/) | Free to use. No credit needed. Pictures with a logo or brand have limits for commercial use. Some pictures may carry extra rights. |
+| AI image tools | Free plans, picture sizes and licence terms differ and change. Check each tool before you use it. |
 
-### Job files
+Licences can change. Read the licence of a site before you publish a reel.
 
-Only `core/jobs.py` knows these file names.
+When you use an AI image tool, ask for a portrait picture (1080×1920 if the tool allows it). Check that the free plan does not add a logo. For example, the documentation of the Pollinations free service said (when we read it) that its pictures were 768×768 with a logo. That is small for a reel. We did not build Pollinations into the app.
 
-| File | Meaning |
-|---|---|
-| `READY` | The job is complete and waits for the worker. |
-| `status.json` | State and progress for the browser. |
-| `options.json` | Choices from the form: transition, motion, captions, sync, focus, kind. |
-| `timings.json` | Word times from the voice engine. |
-| `captions.ass` | The caption file. |
+## Tech stack
 
----
+| Part | Tool | What it does | Why we chose it |
+|---|---|---|---|
+| Language | Python 3.14 | All the logic. | Easy to read, and it has a library for each part. |
+| Web framework | Flask | Routes, upload, status. | Small. This app needs only a few routes. |
+| Pages | Jinja2, Bootstrap 5, Font Awesome | HTML pages, layout and icons. | A good look with little CSS. |
+| Browser code | Plain JavaScript | Preview, remove button, progress bar. | No build step and no framework. |
+| Video | ffmpeg | Motion, transitions, captions, sound, MP4. | The standard video tool. It is free and runs on your computer. |
+| Free voice | edge-tts | Speech, and the time of each word. | No account and no key. The word times make captions and story sync possible. |
+| Extra voice | ElevenLabs (optional) | More voices. | It loads only when you set a key. |
+| Script writer | Google Gemini (`google-genai`) | Writes text from your pictures. | It reads pictures and has a free tier. |
+| Face detection | OpenCV (Haar cascade) | Finds faces for the motion. | Free, and it runs on your computer. It is classic computer vision, not deep learning. |
+| Settings | python-dotenv | Reads `.env`. | Keeps keys out of the code. |
+| Storage | Plain files | Jobs, status, reels. | No database to install. |
+| Packages | uv | Python versions and packages. | Fast, and one tool does both. |
 
-## 11. Project structure
+**Why two programs?** The web app (`main.py`) and the worker (`generate_process.py`) share only files in a job folder. A long render cannot freeze the web page. A crash in the worker cannot stop the web app.
+
+**Why this code layout?** The rule is low coupling and high cohesion. Each file does one job. `core/` holds the app rules. `services/` holds one file for each outside tool. A service never imports from `core/`.
+
+## How it works
+
+The steps of one AI reel:
+
+1. **Submit.** The web app checks the text and pictures and saves a job folder. It writes the file `READY` last, so the worker never sees a half-saved job.
+2. **Queue.** The worker looks for new jobs every 4 seconds.
+3. **Voice.** The worker makes the audio and the time of each spoken word.
+4. **Captions.** If captions are on, it writes a caption file from the word times.
+5. **Story sync.** If it is on, the worker decides how long each picture shows. It cuts at gaps between words.
+6. **Face points.** If face zoom is on, OpenCV finds a face in each picture.
+7. **Render.** ffmpeg adds motion, transitions, the blurred background, captions and audio. The video is as long as the voice.
+8. **Done.** The worker writes the job ID in `done.txt`. The browser sees it and shows the pop-up.
+
+A basic reel has two steps: voice, then video.
+
+**Routes:** `/` (home), `/create`, `/ai-create`, `/script` (script writer), `/status/<id>` (progress) and `/gallery`.
+
+## Project structure
 
 ```
 main.py                 Web app (routes only)
 generate_process.py     Worker (processes the queue)
-config.py               Every setting and path
+config.py               Settings and paths
 check_free_voices.py    Tests every free voice on your computer
+pyproject.toml          Packages (used by uv)
 
 core/                   App rules
   jobs.py               The job folder and its file names
@@ -399,111 +329,111 @@ core/                   App rules
   pipelines.py          Picks the pipeline for a job
 
 services/               One file for each outside tool
-  video.py              ffmpeg (basic render)
-  video_fx.py           ffmpeg (motion, transitions, captions)
+  video.py, video_fx.py ffmpeg
   effects.py            List of transitions and motions
   captions.py           Words to caption file
-  storysync.py          Decides the time of each picture
+  storysync.py          How long each picture shows
   focus.py              OpenCV face detection
   speech.py             Chooses the voice engine
-  free_voice.py         edge-tts (free voices)
-  tts.py                ElevenLabs (optional voices)
+  free_voice.py         edge-tts
+  tts.py                ElevenLabs
   voices.py             List of voices
   script.py             Gemini script writer
 
 templates/              HTML pages and shared parts
-static/js/              Small JavaScript files
-static/css/             Style files
+static/js/, static/css/ Browser code and styles
 static/reels/           Finished reels
 user_uploads/           Job folders
+examples/demo/          Demo pictures and text
+docs/images/            Pictures used in this README
 ```
 
----
-
-## 12. Limits and rules
+## Limits
 
 | Rule | Value |
 |---|---|
 | Picture types | PNG, JPG, JPEG |
-| Total upload size | 50 MB for one submit |
-| Text | Required. There is no text-length limit in the code. |
-| Shortest time for one picture (story sync) | 1.5 seconds (lower for very short voices) |
+| Upload size | 50 MB for one submit |
+| Text | Required. No length limit in the code. |
+| Shortest time for one picture (story sync) | 1.5 seconds (lower for a very short voice) |
 | Longest transition | 0.6 seconds |
-| Pictures the script writer reads | Up to 10, each up to 2 MB (the browser makes them smaller before it sends them) |
+| Pictures the script writer reads | Up to 10, each up to 2 MB (the browser makes them smaller first) |
 | Script topic | Up to 200 characters |
-| Script length | About 12 words for each picture, from 30 to 120 words |
+| Script length | About 12 words for each picture (30 to 120 words) |
 | Output | MP4, 1080×1920, 30 fps, H.264 video, AAC audio |
 
----
-
-## 13. Troubleshooting
+## Troubleshooting
 
 | Problem | What to do |
 |---|---|
-| The progress bar stays at "Waiting in the queue..." | The worker is not running. Start `python generate_process.py`. |
-| "Something went wrong while creating your reel" | Look at the worker terminal. It prints the real error. |
-| Error about `xfade` or `subtitles` | Your ffmpeg is too old or has no caption support. Install a newer build. See step 6.1. |
+| The progress bar stays at "Waiting in the queue..." | The worker is not running. Start `uv run python generate_process.py`. |
+| "Something went wrong while creating your reel" | Read the worker terminal. It prints the real error. |
+| Error about `xfade` or `subtitles` | Your ffmpeg is too old or has no caption support. Install a newer build. |
 | `ffmpeg` is not recognized | ffmpeg is not on your PATH. Install it and open a new terminal. |
-| The voice step fails | The free voices need an internet connection. Run `python check_free_voices.py` to test every voice. |
-| "Zoom toward faces" is switched off and cannot be selected | OpenCV is missing. Run `uv pip install "opencv-python-headless<5"`, then restart both programs. |
+| The voice step fails | Free voices need internet. Run `uv run python check_free_voices.py` to test each voice. |
+| "Zoom toward faces" is off and cannot be selected | OpenCV is missing. Run `uv sync`, then restart both programs. |
 | The script button says the AI is not set up | Add `GEMINI_API_KEY` to `.env` and restart the web app. |
 | The script button says the AI is busy | You reached the free-tier limit. Wait and try again. |
-| ElevenLabs voices are missing | This is normal with no `ELEVENLABS_API_KEY`. |
-| Hindi captions show empty boxes or wrong letters | The caption font is Arial. It may not have Hindi letters on every computer. We have not tested this. Switch captions off for Hindi, or ask for a font change. |
-| Port 5000 is in use | Close the other program that uses it, or change the port in `main.py`. |
+| ElevenLabs voices are missing | This is normal when `ELEVENLABS_API_KEY` is not set. |
+| Hindi captions show empty boxes | The caption font is Arial. It may lack Hindi letters. We have not tested this. Switch captions off for Hindi. |
+| Port 5000 is in use | Close the other program, or change the port in `main.py`. |
+| A package disappeared after `uv sync` | It was not in `pyproject.toml`. Add it with `uv add <package>`. |
 
----
+## Privacy, cost and licences
 
-## 14. Privacy, cost and licences
-
-- **Cost.** Every feature can run for free. The free voices need no account. The Gemini free tier has limits.
-- **Gemini and your pictures.** The script writer sends your pictures to Google. Google states that content on the free tier may be used to improve its products. Do not use private pictures with the script writer. Use the paid tier if this matters to you.
-- **Free voices.** The `edge-tts` library is unofficial. It uses an online Microsoft speech service. It needs internet. We did not check the terms of use for commercial work. Check them before you publish reels for money.
-- **Face zoom.** Face detection runs on your computer. No picture leaves it.
-- **Picture rights.** You are responsible for the pictures you use. Read the licence of each source (see section 4).
-- **AI content.** Some platforms ask you to label AI-made content. Check the rules of the platform where you post.
+- **Cost.** Every feature can run for free. The Gemini free tier has limits.
+- **Gemini and your pictures.** The script writer sends your pictures to Google. Google states that free-tier content may be used to improve its products. Do not use private pictures with the script writer.
+- **Free voices.** `edge-tts` is an unofficial library that uses an online Microsoft speech service. It needs internet. We did not check its terms for commercial use. Check them before you earn money from reels.
+- **Face zoom.** It runs on your computer. No picture leaves it.
+- **Picture rights.** You are responsible for the pictures you use.
 - **Your keys.** Keep `.env` private.
 
----
-
-## 15. Known limits and ideas for later
+## Roadmap
 
 **Not proven yet**
 
-- A full reel with a voice on every computer. Check ffmpeg first (step 6.1).
+- A full reel with a voice on every computer.
 - A real Gemini call with a live key.
 - Hindi caption letters.
 
 **Not built**
 
-- **An AI video model.** The "animation" is camera motion that ffmpeg makes from still pictures. It is not an AI video model.
-- **Age change or face change.** We found no free service for it.
-- **Background music.**
-- **Picture reorder.** You must add the pictures in the right order (see section 3).
+- An AI video model. The animation is camera motion that ffmpeg makes from still pictures.
+- Age change or face change. We found no free service for it.
+- Background music.
+- Picture reorder.
 
 **Before you put the app online**
 
 Do not publish this app on the internet as it is. First fix these points:
 
-1. The gallery shows the reels of **all** visitors. Make it private for each visitor.
-2. There is no login and no rate limit. Add them.
-3. `python main.py` uses the Flask development server. Use a production server such as `gunicorn`.
+1. The gallery shows the reels of all visitors. Make it private for each visitor.
+2. There is no login and no rate limit. Add both.
+3. `main.py` runs the Flask development server. Use a production server such as `gunicorn`.
 4. Many free hosts delete files when they restart. Use storage that keeps files.
 5. The free voice service may refuse requests from some cloud servers.
 6. Run the web app and the worker as two processes.
 
----
+## Contributing
 
-## 16. How to add a feature without breaking the code
+Keep the code modular. Each file does one job.
 
-| You want to add | Change |
+| To add | Change |
 |---|---|
 | A transition | One line in `TRANSITIONS` in `services/effects.py` |
-| A motion | One line in `MOTIONS` in `services/effects.py`, and the motion code in `services/video_fx.py` |
+| A motion | One line in `MOTIONS` in `services/effects.py`, and its code in `services/video_fx.py` |
 | A free voice | One line in `FREE_VOICES` in `services/voices.py` |
 | A script tone | One line in `TONES` in `services/script.py` |
-| A step in the reel | A function and one `Step` in `core/ai_pipeline.py` (or `core/pipeline.py`). The progress bar adjusts by itself. |
-| A new outside tool | A new file in `services/` that imports nothing from `core/` |
+| A step in the reel | A function and one `Step` in `core/ai_pipeline.py` |
+| An outside tool | A new file in `services/`. It must not import from `core/`. |
 | A new kind of reel | A new pipeline in `core/`, one line in `core/pipelines.py`, a new page and a new route |
 
-Keep each file to one job. Keep the services free of app rules. Keep the routes free of logic.
+To send a change: fork the repository, make a branch, and open a pull request. Describe what you changed and how you tested it.
+
+## License
+
+No license file exists yet. Until the owner adds one, all rights are reserved. To allow others to use the code, add a `LICENSE` file.
+
+## Credits
+
+This project uses [Flask](https://flask.palletsprojects.com/), [ffmpeg](https://ffmpeg.org/), [edge-tts](https://github.com/rany2/edge-tts), [Google Gemini](https://ai.google.dev/), [OpenCV](https://opencv.org/), [ElevenLabs](https://elevenlabs.io/), [Bootstrap](https://getbootstrap.com/) and [Font Awesome](https://fontawesome.com/).
