@@ -13,5 +13,14 @@ done.txt
 failed.txt
 *.egg-info
 
+# Demo files (made by run_demo.py)
+demo_qr.png
+phone_qr.png
+
+# cloudflared program (download it yourself, do not commit it)
+cloudflared
+cloudflared.exe
+cloudflared-*.exe
+
 # Virtual environments
 .venv

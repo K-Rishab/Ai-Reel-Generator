@@ -101,6 +101,7 @@ The app makes two kinds of reel.
 | Python | 3.14 (uv installs it for you if it is missing) | `uv python list --only-installed` |
 | [ffmpeg](https://ffmpeg.org/download.html) | A build with the `xfade` and `subtitles` filters | `ffmpeg -version` |
 | Internet | For free voices and the script writer | - |
+| [cloudflared](https://github.com/cloudflare/cloudflared/releases/latest) | Optional. Only for a demo on another network (see [Show it on a phone or at a demo](#show-it-on-a-phone-or-at-a-demo)) | `cloudflared --version` |
 
 **Install ffmpeg on Windows:**
 
@@ -139,7 +140,7 @@ Both names must show. On Mac or Linux, use `grep` instead of `findstr`. The AI p
 
    It prints `OK`.
 
-**Packages in `pyproject.toml`:** `flask`, `jinja2`, `python-dotenv`, `edge-tts`, `google-genai`, `opencv-python-headless<5` and `elevenlabs`.
+**Packages in `pyproject.toml`:** `flask`, `jinja2`, `python-dotenv`, `edge-tts`, `google-genai`, `opencv-python-headless<5`, `elevenlabs` and `qrcode`.
 
 Keep the `<5` on OpenCV. OpenCV 5.0.0 does not ship the face-detection file that this project uses. OpenCV 4.x does.
 
@@ -198,6 +199,33 @@ Start the two programs (see [Quick start](#quick-start)). The web app and the wo
 | List of finished and failed jobs | `done.txt` and `failed.txt` |
 
 You can delete old job folders and old reels to free disk space.
+
+### Show it on a phone or at a demo
+
+`run_demo.py` starts the web app and shows a QR code in the terminal. It also saves the code as `demo_qr.png`, so you can put it on a slide. Start the worker first (see [Quick start](#quick-start)).
+
+| Mode | Command | Who can open it |
+|---|---|---|
+| Public link | `uv run python run_demo.py` | Anyone who has the link, on any network |
+| Same Wi-Fi | `uv run python run_demo.py --wifi` | Phones on the same Wi-Fi as your computer |
+
+**Set up the public link (one time):**
+
+1. Download `cloudflared` from the [releases page](https://github.com/cloudflare/cloudflared/releases/latest). On Windows, get `cloudflared-windows-amd64.exe`.
+2. Put the file in the project folder, next to `main.py`. It is in `.gitignore`.
+3. Run `uv add qrcode`.
+
+The public link comes from a free Cloudflare Quick Tunnel. It needs no account. The link is random and changes each time you start the script. It works only while your computer and the script run. Cloudflare says that Quick Tunnels are for testing and development, and that they have no uptime guarantee.
+
+**Before you share the link:**
+
+- The app has no login. Everyone who has the link can make reels and see the whole gallery.
+- If `ELEVENLABS_API_KEY` is in `.env`, visitors can use your ElevenLabs credits. The script prints a warning when it finds the key.
+- Each visitor who uses the script writer uses your Gemini free-tier limit.
+- The worker makes one reel at a time (we did not measure how long this takes). Many visitors at once wait in the queue.
+- Delete `static/reels/` after the event.
+
+`run_demo.py` keeps Flask debug mode off. Do not turn it on for a public link, because the debugger can run code on your computer.
 
 ## Examples
 
@@ -284,6 +312,7 @@ When you use an AI image tool, ask for a portrait picture (1080×1920 if the too
 | Script writer | Google Gemini (`google-genai`) | Writes text from your pictures. | It reads pictures and has a free tier. |
 | Face detection | OpenCV (Haar cascade) | Finds faces for the motion. | Free, and it runs on your computer. It is classic computer vision, not deep learning. |
 | Settings | python-dotenv | Reads `.env`. | Keeps keys out of the code. |
+| Demo link (optional) | cloudflared, qrcode | A public link and a QR code for a demo. | Free, and `cloudflared` needs no account. |
 | Storage | Plain files | Jobs, status, reels. | No database to install. |
 | Packages | uv | Python versions and packages. | Fast, and one tool does both. |
 
@@ -313,6 +342,7 @@ A basic reel has two steps: voice, then video.
 ```
 main.py                 Web app (routes only)
 generate_process.py     Worker (processes the queue)
+run_demo.py             Demo launcher (shows a QR code for phones)
 config.py               Settings and paths
 check_free_voices.py    Tests every free voice on your computer
 pyproject.toml          Packages (used by uv)
@@ -376,6 +406,8 @@ docs/images/            Pictures used in this README
 | The script button says the AI is busy | You reached the free-tier limit. Wait and try again. |
 | ElevenLabs voices are missing | This is normal when `ELEVENLABS_API_KEY` is not set. |
 | Hindi captions show empty boxes | The caption font is Arial. It may lack Hindi letters. We have not tested this. Switch captions off for Hindi. |
+| `run_demo.py` says `cloudflared` was not found | Put `cloudflared.exe` in the project folder, or install it so it is on your PATH. Or use `--wifi`. |
+| A phone cannot open the `--wifi` link | The phone must use the same Wi-Fi. Allow Python on **Private networks** in the Windows firewall. Some Wi-Fi networks block phone-to-computer traffic. |
 | Port 5000 is in use | Close the other program, or change the port in `main.py`. |
 | A package disappeared after `uv sync` | It was not in `pyproject.toml`. Add it with `uv add <package>`. |
 
@@ -387,7 +419,36 @@ docs/images/            Pictures used in this README
 - **Face zoom.** It runs on your computer. No picture leaves it.
 - **Picture rights.** You are responsible for the pictures you use.
 - **Your keys.** Keep `.env` private.
+- **Demo link.** A public link lets anyone use your computer, your free-tier limits and your gallery. Share it only for the time of the demo.
 
+## Roadmap
+
+**Not proven yet**
+
+- A full reel with a voice on every computer.
+- A real Gemini call with a live key.
+- The public demo link (`run_demo.py`) with a real Cloudflare tunnel.
+- Hindi caption letters.
+
+**Not built**
+
+- An AI video model. The animation is camera motion that ffmpeg makes from still pictures.
+- Age change or face change. We found no free service for it.
+- Background music.
+- Picture reorder.
+
+**Before you put the app online**
+
+Do not publish this app on the internet as it is. First fix these points:
+
+1. The gallery shows the reels of all visitors. Make it private for each visitor.
+2. There is no login and no rate limit. Add both.
+3. `main.py` runs the Flask development server. Use a production server such as `gunicorn`.
+4. Many free hosts delete files when they restart. Use storage that keeps files.
+5. The free voice service may refuse requests from some cloud servers.
+6. Run the web app and the worker as two processes.
+
+`run_demo.py` is for short demos on your own computer. It is not a way to host the app.
 
 ## Contributing
 
