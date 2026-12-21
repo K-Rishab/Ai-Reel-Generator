@@ -140,7 +140,7 @@ Both names must show. On Mac or Linux, use `grep` instead of `findstr`. The AI p
 
    It prints `OK`.
 
-**Packages in `pyproject.toml`:** `flask`, `jinja2`, `python-dotenv`, `edge-tts`, `google-genai`, `opencv-python-headless<5`, `elevenlabs` and `qrcode`.
+**Packages in `pyproject.toml`:** `flask`, `jinja2`, `python-dotenv`, `edge-tts`, `google-genai`, `opencv-python-headless<5`, `elevenlabs`, `pypng` and `qrcode`.
 
 Keep the `<5` on OpenCV. OpenCV 5.0.0 does not ship the face-detection file that this project uses. OpenCV 4.x does.
 
