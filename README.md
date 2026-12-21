@@ -388,31 +388,6 @@ docs/images/            Pictures used in this README
 - **Picture rights.** You are responsible for the pictures you use.
 - **Your keys.** Keep `.env` private.
 
-## Roadmap
-
-**Not proven yet**
-
-- A full reel with a voice on every computer.
-- A real Gemini call with a live key.
-- Hindi caption letters.
-
-**Not built**
-
-- An AI video model. The animation is camera motion that ffmpeg makes from still pictures.
-- Age change or face change. We found no free service for it.
-- Background music.
-- Picture reorder.
-
-**Before you put the app online**
-
-Do not publish this app on the internet as it is. First fix these points:
-
-1. The gallery shows the reels of all visitors. Make it private for each visitor.
-2. There is no login and no rate limit. Add both.
-3. `main.py` runs the Flask development server. Use a production server such as `gunicorn`.
-4. Many free hosts delete files when they restart. Use storage that keeps files.
-5. The free voice service may refuse requests from some cloud servers.
-6. Run the web app and the worker as two processes.
 
 ## Contributing
 
