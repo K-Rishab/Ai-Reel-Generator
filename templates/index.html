@@ -2,11 +2,15 @@
 
 {% block title %}AI Reel Generator - Create Amazing Instagram Reels{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/demo-qr.css') }}">
+{% endblock %}
+
 {% block content %}
 <section class="hero-section">
     <div class="container">
         <h1 class="hero-title">Create Amazing Instagram Reels with AI</h1>
-        <p class="hero-subtitle">Transform your videos into engaging reels with our AI-powered platform</p>
+        <p class="hero-subtitle">Turn your pictures and a short text into a narrated reel with captions, motion and transitions</p>
         <a href="/create" class="cta-button">Start Creating Now</a>
     </div>
 </section>
@@ -17,39 +21,41 @@
             <div class="col-md-4">
                 <div class="feature-card">
                     <i class="fas fa-magic feature-icon"></i>
-                    <h3>AI-Powered Editing</h3>
-                    <p>Let our AI analyze and enhance your videos automatically</p>
+                    <h3>AI Script Writer</h3>
+                    <p>Let AI write the story from your pictures, then edit it your way</p>
                 </div>
             </div>
             <div class="col-md-4">
                 <div class="feature-card">
                     <i class="fas fa-film feature-icon"></i>
-                    <h3>Smart Stitching</h3>
-                    <p>Seamlessly combine multiple clips into perfect reels</p>
+                    <h3>Story Sync</h3>
+                    <p>Each picture changes when its part of the story is spoken</p>
                 </div>
             </div>
             <div class="col-md-4">
                 <div class="feature-card">
-                    <i class="fas fa-music feature-icon"></i>
-                    <h3>Music Integration</h3>
-                    <p>Add trending music and sound effects to your reels</p>
+                    <i class="fas fa-microphone feature-icon"></i>
+                    <h3>Free Voices</h3>
+                    <p>Choose from 9 free voices, including Indian English and Hindi</p>
                 </div>
             </div>
         </div>
     </div>
 </section>
 
-<section class="showcase-section">
+{% if demo_url %}
+<section class="try-section">
     <div class="container">
-        <h2 class="showcase-title">Featured Creations</h2>
-        <div class="image-grid">
-            <img src="{{ url_for('static', filename='1.jpg') }}" alt="Reel Example 1" class="showcase-image">
-            <img src="{{ url_for('static', filename='2.jpg') }}" alt="Reel Example 2" class="showcase-image">
-            <img src="{{ url_for('static', filename='3.jpg') }}" alt="Reel Example 3" class="showcase-image">
-            <img src="{{ url_for('static', filename='4.jpg') }}" alt="Reel Example 4" class="showcase-image">
-            <img src="{{ url_for('static', filename='5.jpg') }}" alt="Reel Example 5" class="showcase-image">
+        <div class="try-card">
+            <img src="{{ url_for('demo_qr') }}" alt="QR code that opens AI Reel Generator on your phone" class="try-qr" width="220" height="220">
+            <div class="try-text">
+                <h2 class="try-title">Try this on your device</h2>
+                <p>Point your phone camera at the QR code to open AI Reel Generator.</p>
+                <p class="try-link">{{ demo_url }}</p>
+            </div>
         </div>
     </div>
 </section>
+{% endif %}
 {% endblock %}
  

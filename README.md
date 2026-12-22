@@ -31,6 +31,10 @@ uv run python generate_process.py
 
 Open <http://127.0.0.1:5000> in your browser. You should see the home page. Go to **Create Reel** or **AI Reel**.
 
+<p align="center">
+  <img src="docs/images/home-page.png" alt="The home page: a purple header with the title and a start button, then three cards named AI Script Writer, Story Sync and Free Voices" width="620">
+</p>
+
 You need no API key. Free voices work at once. A key is needed only for the AI script writer (see [Configuration](#configuration)).
 
 ## Contents
@@ -140,7 +144,7 @@ Both names must show. On Mac or Linux, use `grep` instead of `findstr`. The AI p
 
    It prints `OK`.
 
-**Packages in `pyproject.toml`:** `flask`, `jinja2`, `python-dotenv`, `edge-tts`, `google-genai`, `opencv-python-headless<5`, `elevenlabs`, `pypng` and `qrcode`.
+**Packages in `pyproject.toml`:** `flask`, `jinja2`, `python-dotenv`, `edge-tts`, `google-genai`, `opencv-python-headless<5`, `elevenlabs` and `qrcode[png]`.
 
 Keep the `<5` on OpenCV. OpenCV 5.0.0 does not ship the face-detection file that this project uses. OpenCV 4.x does.
 
@@ -202,7 +206,7 @@ You can delete old job folders and old reels to free disk space.
 
 ### Show it on a phone or at a demo
 
-`run_demo.py` starts the web app and shows a QR code in the terminal. It also saves the code as `demo_qr.png`, so you can put it on a slide. Start the worker first (see [Quick start](#quick-start)).
+`run_demo.py` starts the web app and shows a QR code in the terminal. It also saves the code as `demo_qr.png`, so you can put it on a slide. While it runs, the home page shows the same code in a **Try this on your device** section. Start the worker first (see [Quick start](#quick-start)). **Do not run `main.py` at the same time.** `run_demo.py` starts the web app by itself, so you need only two programs: the worker and `run_demo.py`.
 
 | Mode | Command | Who can open it |
 |---|---|---|
@@ -213,7 +217,7 @@ You can delete old job folders and old reels to free disk space.
 
 1. Download `cloudflared` from the [releases page](https://github.com/cloudflare/cloudflared/releases/latest). On Windows, get `cloudflared-windows-amd64.exe`.
 2. Put the file in the project folder, next to `main.py`. It is in `.gitignore`.
-3. Run `uv add qrcode`.
+3. Run `uv add "qrcode[png]"`. Keep the `[png]`. Without it, QR pictures fail with an error.
 
 The public link comes from a free Cloudflare Quick Tunnel. It needs no account. The link is random and changes each time you start the script. It works only while your computer and the script run. Cloudflare says that Quick Tunnels are for testing and development, and that they have no uptime guarantee.
 
@@ -312,7 +316,7 @@ When you use an AI image tool, ask for a portrait picture (1080×1920 if the too
 | Script writer | Google Gemini (`google-genai`) | Writes text from your pictures. | It reads pictures and has a free tier. |
 | Face detection | OpenCV (Haar cascade) | Finds faces for the motion. | Free, and it runs on your computer. It is classic computer vision, not deep learning. |
 | Settings | python-dotenv | Reads `.env`. | Keeps keys out of the code. |
-| Demo link (optional) | cloudflared, qrcode | A public link and a QR code for a demo. | Free, and `cloudflared` needs no account. |
+| Demo link (optional) | cloudflared, qrcode (`qrcode[png]`) | A public link and a QR code for a demo. | Free, and `cloudflared` needs no account. |
 | Storage | Plain files | Jobs, status, reels. | No database to install. |
 | Packages | uv | Python versions and packages. | Fast, and one tool does both. |
 
@@ -335,7 +339,7 @@ The steps of one AI reel:
 
 A basic reel has two steps: voice, then video.
 
-**Routes:** `/` (home), `/create`, `/ai-create`, `/script` (script writer), `/status/<id>` (progress) and `/gallery`.
+**Routes:** `/` (home), `/create`, `/ai-create`, `/script` (script writer), `/status/<id>` (progress) and `/gallery` and `/qr.png` (the demo QR code, only in demo mode).
 
 ## Project structure
 
@@ -353,6 +357,7 @@ core/                   App rules
   ai_submission.py      Rules for an AI upload
   scriptwriting.py      Rules for the script writer request
   jobqueue.py           Which jobs are waiting
+  demo_link.py          The demo address (set by run_demo.py)
   progress.py           Status and progress
   pipeline.py           Steps of a basic reel
   ai_pipeline.py        Steps of an AI reel
@@ -368,6 +373,7 @@ services/               One file for each outside tool
   free_voice.py         edge-tts
   tts.py                ElevenLabs
   voices.py             List of voices
+  qrcode_png.py         QR code pictures
   script.py             Gemini script writer
 
 templates/              HTML pages and shared parts
@@ -408,6 +414,7 @@ docs/images/            Pictures used in this README
 | Hindi captions show empty boxes | The caption font is Arial. It may lack Hindi letters. We have not tested this. Switch captions off for Hindi. |
 | `run_demo.py` says `cloudflared` was not found | Put `cloudflared.exe` in the project folder, or install it so it is on your PATH. Or use `--wifi`. |
 | A phone cannot open the `--wifi` link | The phone must use the same Wi-Fi. Allow Python on **Private networks** in the Windows firewall. Some Wi-Fi networks block phone-to-computer traffic. |
+| The home page has no **Try this on your device** section | You opened an app that `main.py` started. The section shows only when `run_demo.py` starts the app. Close `main.py` and run only the worker and `run_demo.py`. |
 | Port 5000 is in use | Close the other program, or change the port in `main.py`. |
 | A package disappeared after `uv sync` | It was not in `pyproject.toml`. Add it with `uv add <package>`. |
 

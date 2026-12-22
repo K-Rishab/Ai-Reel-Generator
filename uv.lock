@@ -18,9 +18,8 @@ dependencies = [
     { name = "google-genai" },
     { name = "jinja2" },
     { name = "opencv-python-headless" },
-    { name = "pypng" },
     { name = "python-dotenv" },
-    { name = "qrcode" },
+    { name = "qrcode", extra = ["png"] },
 ]
 
 [package.metadata]
@@ -31,9 +30,8 @@ requires-dist = [
     { name = "google-genai", specifier = ">=3.8.0" },
     { name = "jinja2", specifier = ">=3.1.6" },
     { name = "opencv-python-headless", specifier = "<5" },
-    { name = "pypng", specifier = ">=0.20220715.0" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
-    { name = "qrcode", specifier = ">=8.3.1" },
+    { name = "qrcode", extras = ["png"], specifier = ">=8.3.1" },
 ]
 
 [[package]]
@@ -1151,6 +1149,11 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/36/c6/bc72f854906221b32dabed4c1b4b8647870356aeb62b54e3d00758abbd72/qrcode-8.3.1.tar.gz", hash = "sha256:1cfeaea9b4412af65ed8a9975473e892d00e6e2fee81fa1ba2d4c6e75a103760", size = 61293, upload-time = "2026-12-16T22:31:55.918Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/cb/3b/1d8a6af6db744ba52478a23957c081691a16276bd81543abf99635b64ad1/qrcode-8.3.1-py3-none-any.whl", hash = "sha256:2676ce398e63997f1b56398940dd7371188de4953c6443f42f4d039f17a0f905", size = 68622, upload-time = "2026-12-16T22:31:54.3Z" },
+]
+
+[package.optional-dependencies]
+png = [
+    { name = "pypng" },
 ]
 
 [[package]]

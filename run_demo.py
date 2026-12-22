@@ -6,6 +6,7 @@ Same Wi-Fi only (no tunnel, no extra program):
     uv run run_demo.py --wifi
 
 Start the worker in another terminal first:  uv run generate_process.py
+Do NOT run main.py at the same time. This file starts the web app by itself.
 """
 import os
 import queue
@@ -17,10 +18,11 @@ import sys
 import threading
 import time
 
-import qrcode
 from werkzeug.serving import make_server
 
+from core import demo_link
 from main import app
+from services import qrcode_png
 
 PORT = 5000
 QR_FILE = "demo_qr.png"
@@ -50,13 +52,23 @@ def lan_ip():
 
 
 def show_qr(url):
-    qr = qrcode.QRCode(border=2)
-    qr.add_data(url)
-    qr.make(fit=True)
-    qr.print_ascii(invert=True)
-    qr.make_image().save(QR_FILE)
+    """Tell the web app its address (the home page shows the QR code) and print the code."""
+    demo_link.set_url(url)
+    print(qrcode_png.ascii_art(url))
+    with open(QR_FILE, "wb") as file:
+        file.write(qrcode_png.png_bytes(url))
     print(f"\nScan the QR code with a phone, or open: {url}")
-    print(f"The QR code is also saved as {QR_FILE} (put it on a slide).\n")
+    print(f"The QR code is also saved as {QR_FILE}, and the home page shows it.\n")
+
+
+def port_in_use(host="127.0.0.1"):
+    """Return True when another program (for example main.py) already uses the port."""
+    probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    probe.settimeout(1)
+    try:
+        return probe.connect_ex((host, PORT)) == 0
+    finally:
+        probe.close()
 
 
 def start_server(host):
@@ -101,6 +113,9 @@ def warn_about_keys():
 
 
 def main():
+    if port_in_use():
+        sys.exit(f"Port {PORT} is already in use. Close main.py (or any other copy of the app) "
+                 "and start run_demo.py again. run_demo.py starts the web app by itself.")
     warn_about_keys()
     if "--wifi" in sys.argv:
         start_server("0.0.0.0")

@@ -1,9 +1,9 @@
 """Web app (entry point): routes only. Run with: python main.py"""
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, Response, abort, jsonify, render_template, request
 
 import config
-from core import ai_submission, jobs, progress, scriptwriting, submission
-from services import effects, focus, script, voices
+from core import ai_submission, demo_link, jobs, progress, scriptwriting, submission
+from services import effects, focus, qrcode_png, script, voices
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_BYTES
@@ -12,7 +12,18 @@ jobs.ensure_storage()
 
 @app.route("/")
 def home():
-    return render_template("index.html")
+    return render_template("index.html", demo_url=demo_link.get_url())
+
+
+@app.route("/qr.png")
+def demo_qr():
+    """QR code of the demo address. It exists only when run_demo.py started the app."""
+    url = demo_link.get_url()
+    if url is None:
+        abort(404)
+    response = Response(qrcode_png.png_bytes(url), mimetype="image/png")
+    response.headers["Cache-Control"] = "no-store"  # the address changes on each demo run
+    return response
 
 
 def _has_elevenlabs() -> bool:
